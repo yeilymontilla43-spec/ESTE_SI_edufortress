@@ -1,0 +1,149 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduFortress | Acceso de Seguridad</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="cyber-body login-page">
+    
+    <!-- Efecto de red cibernética de fondo -->
+    <div class="cyber-grid"></div>
+    <div class="cyber-glow-orb orb-1"></div>
+    <div class="cyber-glow-orb orb-2"></div>
+
+    <main class="login-container">
+        
+        <!-- Alertas de Django -->
+        {% if messages %}
+            <div class="alert-container">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}">
+                        <span class="alert-icon">
+                            {% if message.tags == 'error' %}⚠️{% else %}🛡️{% endif %}
+                        </span>
+                        <div class="alert-text">{{ message }}</div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="login-card" {% if request.GET.modo == "registro" %} style="max-width: 800px; width: 100%;" {% endif %}>
+            <div class="cyber-border-top"></div>
+            
+            {% if request.GET.modo == "registro" %}
+                <header class="login-header">
+                    <div class="cyber-badge">REGISTRO DE AGENTE</div>
+                    <h1>Crear Cuenta</h1>
+                    <p>Regístrate para iniciar tu entrenamiento en ciberseguridad</p>
+                </header>
+
+                <form method="POST" class="login-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="register">
+
+                    <div class="form-columns">
+                        
+                        <div class="form-col">
+                            <div class="form-group">
+                                <label for="first_name"><span class="terminal-symbol">></span> Nombre</label>
+                                <input type="text" id="first_name" name="first_name" placeholder="Tu nombre" required autocomplete="off">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="last_name"><span class="terminal-symbol">></span> Apellido</label>
+                                <input type="text" id="last_name" name="last_name" placeholder="Tu apellido" required autocomplete="off">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="age"><span class="terminal-symbol">></span> Edad</label>
+                                <input type="number" id="age" name="age" placeholder="Ej. 25" min="1" max="120" required>
+                            </div>
+                        </div>
+
+                        <div class="form-col">
+                            <div class="form-group">
+                                <label for="username"><span class="terminal-symbol">></span> Código de Usuario</label>
+                                <input type="text" id="username" name="username" placeholder="Nombre de usuario" required autocomplete="off">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="email"><span class="terminal-symbol">></span> Enlace Seguro (Email)</label>
+                                <input type="email" id="email" name="email" placeholder="correo@empresa.com" required autocomplete="off">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="password"><span class="terminal-symbol">></span> Contraseña</label>
+                                <input type="password" id="password" name="password" placeholder="••••••••" required
+                                       pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{6,}" 
+                                       title="Debe incluir al menos una letra mayúscula, una minúscula y un número.">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="confirm_password"><span class="terminal-symbol">></span> Confirmar Contraseña</label>
+                                <input type="password" id="confirm_password" name="confirm_password" placeholder="••••••••" required>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div style="margin-top: 30px;">
+                        <button type="submit" class="cyber-btn btn-neon-blue w-100">
+                            <span class="btn-text">INICIALIZAR PROTOCOLO</span>
+                            <span class="btn-border"></span>
+                        </button>
+                    </div>
+                </form>
+
+                <footer class="login-footer">
+                    <p>¿Ya tienes credenciales de acceso? <a href="{% url 'login' %}" class="cyber-link">Ingresar aquí</a></p>
+                </footer>
+
+            {% else %}
+                <header class="login-header">
+                    <div class="cyber-badge">EDUFORTRESS SECURE GATE</div>
+                    <h1>Ingreso al Sistema</h1>
+                    <p>Valida tus credenciales para acceder a la consola de entrenamiento</p>
+                </header>
+
+                <form method="POST" class="login-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="login">
+
+                    <div class="form-group">
+                        <label for="username"><span class="terminal-symbol">></span> Usuario / Agente</label>
+                        <input type="text" id="username" name="username" placeholder="Ingresa tu usuario" required autocomplete="off">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password"><span class="terminal-symbol">></span> Llave de Seguridad (Contraseña)</label>
+                        <input type="password" id="password" name="password" placeholder="••••••••" required>
+                    </div>
+
+                    <div class="form-actions" style="margin-top: 30px; display: flex; gap: 15px;">
+                        <a href="{% url 'index' %}" class="cyber-btn btn-neon-gray flex-1 text-center" style="text-decoration: none; line-height: 2.8;">
+                            VOLVER
+                        </a>
+                        <button type="submit" class="cyber-btn btn-neon-green flex-2">
+                            <span class="btn-text">AUTENTICAR</span>
+                            <span class="btn-border"></span>
+                        </button>
+                    </div>
+                </form>
+
+                <footer class="login-footer">
+                    <p style="margin-bottom: 10px;"><a href="{% url 'recuperar_password' %}" class="cyber-link glow-text-blue" style="color: #3b82f6; text-decoration: underline;">Recuperar contraseña</a></p>
+                    <p>¿Primera vez en el sistema? <a href="?modo=registro" class="cyber-link glow-text-blue">Registrar Nuevo Agente</a></p>
+                </footer>
+            {% endif %}
+
+        </div>
+    </main>
+</body>
+</html>

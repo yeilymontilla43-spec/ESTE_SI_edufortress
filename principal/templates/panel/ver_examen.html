@@ -1,0 +1,284 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduFortress | Examen de Certificación</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="cyber-body">
+
+    <div class="cyber-grid"></div>
+
+    <nav class="cyber-navbar">
+        <div class="nav-logo">
+            <span class="logo-shield">🛡️</span> EDU<span class="text-neon-blue">FORTRESS</span>
+        </div>
+        <div class="nav-user">
+            <span class="username-text">Agente: {{ request.user.username }}</span>
+            <a href="{% url 'student_dashboard' %}" class="btn-logout">Cancelar Examen</a>
+        </div>
+    </nav>
+
+    <main class="dashboard-container">
+        
+        <header class="reader-header text-center" style="margin-bottom: 40px;">
+            <div class="cyber-badge bg-orange text-black">PROTOCOLO DE CERTIFICACIÓN FINAL</div>
+            <h1 class="glow-text-orange" style="color: var(--destructive);">EXAMEN COMPLEJO DE EVALUACIÓN</h1>
+            <p style="color: #a0aec0; max-width: 600px; margin: 15px auto 0 auto;">
+                Este es el último paso. Has completado los {{ total_chapters }} capítulos teóricos. Ahora debes demostrar que estás totalmente capacitado para blindar los activos de la empresa.
+            </p>
+        </header>
+
+        <!-- Contenedor del Examen -->
+        <div class="exam-wrapper" style="max-width: 800px; margin: 0 auto;">
+            
+            <!-- Advertencia de Ciberseguridad -->
+            <div class="cyber-panel border-orange" style="margin-bottom: 30px; background: rgba(255, 107, 107, 0.05);">
+                <div class="cyber-panel-header" style="border-color: rgba(255, 107, 107, 0.2);">
+                    <h2 style="color: #ff6b6b;">⚠️ REQUERIMIENTO DE APROBACIÓN PERFECTA</h2>
+                </div>
+                <div class="panel-body" style="padding: 15px; color: #f8d7da; font-size: 0.95rem;">
+                    En el mundo de la ciberseguridad, <strong>un solo error</strong> es suficiente para que un ciberdelincuente comprometa el sistema entero. Por ello, para obtener la certificación profesional de <strong>EduFortress</strong>, se requiere responder correctamente el <strong>100% de las preguntas</strong>. No se permite ningún margen de error.
+                </div>
+            </div>
+
+            <!-- Formulario del Examen -->
+            <div class="cyber-panel">
+                <div class="cyber-panel-header">
+                    <h2><span class="terminal-symbol">></span> {{ course.title|upper }} - EVALUACIÓN</h2>
+                </div>
+
+                <div class="panel-body" style="padding: 25px;">
+                    {% if preguntas %}
+                        <form id="examForm">
+                            {% csrf_token %}
+                            
+                            {% for pregunta in preguntas %}
+                                <div class="quiz-question-block" style="margin-bottom: 35px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 25px;">
+                                    <p class="question-title" style="font-size: 1.1rem; margin-bottom: 15px;">
+                                        <span class="text-neon-blue">Pregunta {{ forloop.counter }}:</span> {{ pregunta.question_text }}
+                                    </p>
+                                    
+                                    <div class="options-group">
+                                        <label class="option-label">
+                                            <input type="radio" name="question_{{ pregunta.id }}" value="A" required>
+                                            <span class="radio-custom"></span>
+                                            <span class="option-text">A) {{ pregunta.option_a }}</span>
+                                        </label>
+                                        
+                                        <label class="option-label">
+                                            <input type="radio" name="question_{{ pregunta.id }}" value="B">
+                                            <span class="radio-custom"></span>
+                                            <span class="option-text">B) {{ pregunta.option_b }}</span>
+                                        </label>
+                                        
+                                        <label class="option-label">
+                                            <input type="radio" name="question_{{ pregunta.id }}" value="C">
+                                            <span class="radio-custom"></span>
+                                            <span class="option-text">C) {{ pregunta.option_c }}</span>
+                                        </label>
+                                        
+                                        <label class="option-label">
+                                            <input type="radio" name="question_{{ pregunta.id }}" value="D">
+                                            <span class="radio-custom"></span>
+                                            <span class="option-text">D) {{ pregunta.option_d }}</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            {% endfor %}
+
+                            <!-- Contenedor de alertas AJAX -->
+                            <div id="examAlert" class="alert" style="display: none; margin-bottom: 20px;"></div>
+
+                            <button type="submit" id="btnSubmitExam" class="cyber-btn btn-neon-orange w-100 py-3" style="font-weight: bold; font-size: 1.1rem;">
+                                ENVIAR EXAMEN PARA EVALUACIÓN
+                            </button>
+                        </form>
+                    {% else %}
+                        <p class="text-center">No hay preguntas configuradas para el examen final de este curso en la base de datos.</p>
+                    {% endif %}
+
+                    <!-- Éxito Final (Oculto) -->
+                    <div id="successBlock" style="display: none; text-align: center; margin-top: 20px;">
+                        <h3 class="text-neon-green" style="font-size: 1.8rem; margin-bottom: 15px;">🎉 ¡CERTIFICACIÓN COMPLETA!</h3>
+                        <p style="color: #cbd5e0; margin-bottom: 25px;">Has respondido todas las preguntas a la perfección. La empresa ahora cuenta con un guardián cibernético de primer nivel.</p>
+                        
+                        <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+                            <button onclick="mostrarDiploma('{{ request.user.first_name }} {{ request.user.last_name }}', '{{ course.title }}')" class="cyber-btn btn-neon-green">
+                                🏆 ABRIR CERTIFICADO DIGITAL
+                            </button>
+                            <a href="{% url 'student_dashboard' %}" class="cyber-btn btn-neon-blue text-decoration-none py-2 text-center" style="line-height: 2.5;">
+                                VOLVER AL PANEL GENERAL
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Modal para el Certificado/Diploma (Mismo que el panel del estudiante para reusabilidad) -->
+    <div id="diplomaModal" class="diploma-modal" style="display: none;">
+        <div class="diploma-modal-content">
+            <span class="close-modal" onclick="cerrarDiploma()">&times;</span>
+            
+            <div class="diploma-card-container">
+                <div class="diploma-border"></div>
+                <div class="diploma-watermark">🛡️</div>
+                <header class="diploma-header">
+                    <h2>EDUFORTRESS</h2>
+                    <h3>CERTIFICADO DE FORMACIÓN PROFESIONAL</h3>
+                </header>
+                <div class="diploma-body">
+                    <p class="certify-text">Se certifica formalmente que el Agente</p>
+                    <p id="diplomaUser" class="student-name">Juan Pérez</p>
+                    <p class="certify-text">ha completado satisfactoriamente el entrenamiento de ciberseguridad corporativa e ingeniería social en el curso</p>
+                    <p id="diplomaCourse" class="course-name">Fundamentos de Ciberseguridad</p>
+                    <p class="certify-text">demostrando conocimientos avanzados y habilidades técnicas para prevenir, mitigar y reportar incidentes de seguridad digital corporativa.</p>
+                </div>
+                <footer class="diploma-footer">
+                    <div class="signature">
+                        <div class="sig-line"></div>
+                        <p>Director de EduFortress</p>
+                    </div>
+                    <div class="diploma-seal">
+                        🛡️ SECURE
+                    </div>
+                </footer>
+            </div>
+            
+            <div style="text-align: center; margin-top: 20px;">
+                <button onclick="window.print()" class="cyber-btn btn-neon-blue">IMPRIMIR / DESCARGAR PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Canvas de Confetti para efectos visuales premium -->
+    <canvas id="confettiCanvas" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; display: none;"></canvas>
+
+    <script>
+        const examForm = document.getElementById('examForm');
+        if (examForm) {
+            examForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                let formData = new FormData(examForm);
+                let btn = document.getElementById('btnSubmitExam');
+                btn.disabled = true;
+                btn.innerText = 'EVALUANDO EVALUACIÓN...';
+
+                fetch("{% url 'procesar_examen' course.id %}", {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    let alertDiv = document.getElementById('examAlert');
+                    alertDiv.style.display = 'block';
+                    
+                    if (data.success) {
+                        alertDiv.style.display = 'none';
+                        examForm.style.display = 'none';
+                        document.getElementById('successBlock').style.display = 'block';
+                        
+                        // Lanzar Confetti
+                        dispararConfetti();
+                    } else {
+                        btn.disabled = false;
+                        btn.innerText = 'ENVIAR EXAMEN PARA EVALUACIÓN';
+                        alertDiv.className = 'alert alert-error';
+                        alertDiv.innerHTML = `<strong>❌ Certificación Fallida:</strong> ${data.message}`;
+                    }
+                })
+                .catch(err => {
+                    btn.disabled = false;
+                    btn.innerText = 'ENVIAR EXAMEN PARA EVALUACIÓN';
+                    console.error(err);
+                });
+            });
+        }
+
+        function mostrarDiploma(nombre, curso) {
+            document.getElementById('diplomaUser').innerText = nombre;
+            document.getElementById('diplomaCourse').innerText = curso;
+            document.getElementById('diplomaModal').style.display = 'flex';
+        }
+        function cerrarDiploma() {
+            document.getElementById('diplomaModal').style.display = 'none';
+        }
+
+        // Simple efecto Confetti en canvas puro
+        function dispararConfetti() {
+            const canvas = document.getElementById('confettiCanvas');
+            canvas.style.display = 'block';
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            let particles = [];
+            for (let i = 0; i < 200; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    r: Math.random() * 6 + 4,
+                    d: Math.random() * canvas.height,
+                    color: `hsl(${Math.random() * 360}, 90%, 60%)`,
+                    tilt: Math.random() * 10 - 5,
+                    tiltAngleIncremental: Math.random() * 0.07 + 0.02,
+                    tiltAngle: 0
+                });
+            }
+            
+            let animationFrameId;
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                particles.forEach((p, idx) => {
+                    p.tiltAngle += p.tiltAngleIncremental;
+                    p.y += (Math.cos(p.d) + 3 + p.r / 2) / 2;
+                    p.x += Math.sin(p.tiltAngle);
+                    p.tilt = Math.sin(p.tiltAngle - idx / 3) * 15;
+                    
+                    ctx.beginPath();
+                    ctx.lineWidth = p.r;
+                    ctx.strokeStyle = p.color;
+                    ctx.moveTo(p.x + p.tilt + p.r / 2, p.y);
+                    ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r / 2);
+                    ctx.stroke();
+                });
+                
+                update();
+            }
+            
+            function update() {
+                let remaining = 0;
+                particles.forEach(p => {
+                    if (p.y < canvas.height) {
+                        remaining++;
+                    }
+                });
+                
+                if (remaining > 0) {
+                    animationFrameId = requestAnimationFrame(draw);
+                } else {
+                    canvas.style.display = 'none';
+                    cancelAnimationFrame(animationFrameId);
+                }
+            }
+            
+            draw();
+        }
+    </script>
+</body>
+</html>

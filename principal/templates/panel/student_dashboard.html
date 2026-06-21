@@ -1,0 +1,434 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduFortress | Consola de Agente</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="cyber-body">
+
+    <!-- Efecto de red cibernética de fondo -->
+    <div class="cyber-grid"></div>
+
+    <div class="panel-layout">
+        
+        <!-- Sidebar Izquierda Blanca -->
+        <aside class="panel-sidebar">
+            <div class="sidebar-logo">
+                <span class="logo-shield">🛡️</span> EDUFORTRESS
+            </div>
+
+            <!-- Perfil del Usuario -->
+            <div class="sidebar-profile">
+                <div class="profile-avatar avatar-color-{{ profile.avatar_color }}" id="profileAvatar">
+                    {{ request.user.first_name|slice:":1"|upper }}{{ request.user.last_name|slice:":1"|upper }}
+                </div>
+                <div class="profile-name">{{ request.user.first_name }} {{ request.user.last_name }}</div>
+                <div class="profile-rank">{{ profile.rank_title }}</div>
+                
+                <!-- Editor de Color de Perfil -->
+                <button class="edit-profile-btn" onclick="toggleColorPicker()">Editar Color</button>
+                <div class="color-picker-container" id="colorPicker">
+                    <span class="color-dot pink" onclick="changeAvatarColor('pink')" title="Rosa"></span>
+                    <span class="color-dot purple" onclick="changeAvatarColor('purple')" title="Morado"></span>
+                    <span class="color-dot red" onclick="changeAvatarColor('red')" title="Rojo"></span>
+                    <span class="color-dot green" onclick="changeAvatarColor('green')" title="Verde"></span>
+                    <span class="color-dot blue" onclick="changeAvatarColor('blue')" title="Azul"></span>
+                    <span class="color-dot orange" onclick="changeAvatarColor('orange')" title="Naranja"></span>
+                    <span class="color-dot black" onclick="changeAvatarColor('black')" title="Negro"></span>
+                </div>
+                
+                <!-- Balance de Monedas -->
+                <div class="sidebar-coins" style="margin-top: 15px; text-align: center; font-size: 1.2rem; font-weight: bold; color: var(--neon-orange); text-shadow: 0 0 5px rgba(255,165,0,0.5);">
+                    🪙 {{ profile.coins }} Monedas
+                </div>
+            </div>
+
+            <!-- Rango y Premios -->
+            <div class="sidebar-section">
+                <h4 class="sidebar-section-title">Premios y Medallas</h4>
+                <div class="sidebar-rewards">
+                    {% if recompensas %}
+                        {% for reward in recompensas %}
+                            <div class="sidebar-reward-item" title="{{ reward.description }} (Obtenido el {{ reward.date_earned|date:'d M Y' }})">
+                                <span class="reward-emoji">{{ reward.icon }}</span>
+                                <span class="reward-title">{{ reward.title }}</span>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="sidebar-empty">Comienza un módulo para ganar medallas.</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Mis Cursos -->
+            <div class="sidebar-section">
+                <h4 class="sidebar-section-title">Mis Cursos</h4>
+                <div class="sidebar-courses-list">
+                    <div class="courses-subgroup">
+                        <span class="subgroup-title">En Curso</span>
+                        {% for curso in cursos_en_progreso %}
+                            <div class="sidebar-course-item">{{ curso.title|truncatechars:22 }}</div>
+                        {% empty %}
+                            <div class="sidebar-empty">Sin cursos en curso.</div>
+                        {% endfor %}
+                    </div>
+                    <div class="courses-subgroup">
+                        <span class="subgroup-title">Completados</span>
+                        {% for curso in cursos_terminados %}
+                            <div class="sidebar-course-item completed">{{ curso.title|truncatechars:22 }}</div>
+                        {% empty %}
+                            <div class="sidebar-empty">Ninguno terminado aún.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Configuración -->
+            <div class="sidebar-section sidebar-footer">
+                <h4 class="sidebar-section-title">Configuración</h4>
+                <button class="sidebar-action-btn theme-toggle-btn" onclick="toggleTheme()">
+                    🌓 Cambiar Tema
+                </button>
+                <a href="{% url 'logout' %}" class="sidebar-action-btn logout-btn">
+                    🚪 Cerrar Sesión
+                </a>
+            </div>
+        </aside>
+
+        <!-- Contenedor del Lado Derecho (Main + Topbar) -->
+        <div class="panel-main">
+            <!-- Barra Superior Horizontal -->
+            <header class="panel-topbar">
+                <h1>PANEL PROFESIONAL</h1>
+            </header>
+
+            <!-- Contenido Principal -->
+            <main class="panel-content">
+                
+                <!-- Alertas de Django -->
+                {% if messages %}
+                    <div class="alert-container">
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }}">
+                                <span class="alert-icon">🛡️</span>
+                                <div class="alert-text">{{ message }}</div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <!-- Tarjeta de Estadísticas Generales -->
+                <section class="profile-summary-card cyber-panel">
+                    <div class="cyber-panel-header">
+                        <h2><span class="terminal-symbol">></span> ESTADÍSTICAS DEL AGENTE</h2>
+                        <div class="panel-lights">
+                            <span class="light green-light"></span>
+                            <span class="light blue-light"></span>
+                        </div>
+                    </div>
+                    
+                    <div class="profile-stats-grid">
+                        <div class="profile-avatar-container">
+                            <div class="avatar-glow"></div>
+                            <div class="avatar-placeholder" style="border: 2px solid var(--primary); font-size: 2rem;">👤</div>
+                            <div class="profile-title">{{ profile.rank_title }}</div>
+                        </div>
+
+                        <div class="stat-box">
+                            <div class="stat-label">EXP ACUMULADA</div>
+                            <div class="stat-value text-neon-green glow-text-green">{{ profile.xp }} <span class="stat-unit">XP</span></div>
+                            <div class="stat-bar-container">
+                                <div class="stat-bar-fill" style="width: {% widthratio profile.xp 1000 100 %}%;"></div>
+                            </div>
+                            <div class="stat-sub">Siguiente rango en 1000 XP</div>
+                        </div>
+
+                        <div class="stat-box">
+                            <div class="stat-label">CAPÍTULOS APRENDIDOS</div>
+                            <div class="stat-value text-neon-blue glow-text-blue">{{ profile.chapters_read_count }}</div>
+                            <div class="stat-sub">Lecturas completadas con éxito</div>
+                        </div>
+
+                        <div class="stat-box">
+                            <div class="stat-label">EDAD DEL AGENTE</div>
+                            <div class="stat-value text-white" id="statAge">{{ profile.age|default:"N/A" }} <span class="stat-unit">Años</span></div>
+                            <div class="stat-sub">Identificador biométrico</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- CURSOS EN PROGRESO (REALIZANDO) -->
+                <section class="courses-section" style="margin-top: 35px;">
+                    <h2 class="section-title"><span class="terminal-symbol">></span> CURSOS EN CURSO</h2>
+                    
+                    {% if cursos_en_progreso %}
+                        <div class="courses-grid-container">
+                            {% for curso in cursos_en_progreso %}
+                                <div class="course-card-panel cyber-panel">
+                                    <div class="course-header">
+                                        <div class="course-icon-badge">{{ curso.icon }}</div>
+                                        <div class="course-main-info">
+                                            <h3>{{ curso.title }}</h3>
+                                            <p>{{ curso.description }}</p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Progreso -->
+                                    {% with prog=progreso_cursos %}
+                                    {% with curso_id=curso.id %}
+                                    {% for key, val in prog.items %}
+                                        {% if key == curso_id %}
+                                            <div class="course-progress-container">
+                                                <div class="progress-info-row">
+                                                    <span>COMPLETADO AL {{ val.pct }}%</span>
+                                                    <span>{{ val.completed_chapters }}/{{ val.total_chapters }} Capítulos</span>
+                                                </div>
+                                                <div class="progress-track">
+                                                    <div class="progress-bar-fill shadow-glow-blue" style="width: {{ val.pct }}%;"></div>
+                                                </div>
+                                                
+                                                <div class="course-exam-actions" style="margin-top: 15px;">
+                                                    {% if val.exam_passed %}
+                                                        <button onclick="mostrarDiploma('{{ request.user.first_name }} {{ request.user.last_name }}', '{{ curso.title }}')" class="cyber-btn btn-neon-green w-100">
+                                                            🏆 VER CERTIFICADO OFICIAL
+                                                        </button>
+                                                    {% elif val.pct == 100 %}
+                                                        <a href="{% url 'ver_examen_final' curso.id %}" class="cyber-btn btn-neon-orange w-100 text-center text-decoration-none d-block py-2" style="box-sizing: border-box;">
+                                                            ⚠️ INICIAR EXAMEN FINAL
+                                                        </a>
+                                                    {% else %}
+                                                        <button class="cyber-btn btn-neon-gray w-100" disabled style="opacity: 0.6; cursor: not-allowed;">
+                                                            🔒 COMPLETA TODOS LOS CAPÍTULOS PARA EL EXAMEN
+                                                        </button>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                    {% endwith %}
+                                    {% endwith %}
+
+                                    <!-- Sesiones y Contenidos -->
+                                    <div class="seasons-container" style="margin-top: 25px;">
+                                        {% for session in curso.sessions.all %}
+                                            <div class="season-accordion">
+                                                <div class="season-accordion-header">
+                                                    <span class="season-title-text">Sesión {{ session.order }}: {{ session.title }}</span>
+                                                </div>
+                                                <div class="season-chapters-list">
+                                                    <div class="chapter-row">
+                                                        <div class="chapter-left">
+                                                            <span class="chapter-status-indicator">▶️</span>
+                                                            <span class="chapter-title-text">Contenido Interactivo ({{ session.items.count }} elementos)</span>
+                                                        </div>
+                                                        <a href="{% url 'ver_sesion' session.id %}" class="cyber-btn btn-neon-blue btn-small">
+                                                            INICIAR SESIÓN
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="cyber-panel text-center py-5" style="margin-bottom: 35px;">
+                            <p style="color: var(--theme-card-muted);">No tienes cursos en curso. ¡Inicia uno a continuación!</p>
+                        </div>
+                    {% endif %}
+                </section>
+
+                <!-- CURSOS DISPONIBLES (CON VER MAS) -->
+                <section class="courses-section" style="margin-top: 35px;">
+                    <h2 class="section-title"><span class="terminal-symbol">></span> CURSOS DISPONIBLES</h2>
+
+                    {% if cursos_disponibles %}
+                        <div class="courses-grid-container collapsed" id="availableCoursesGrid">
+                            {% for curso in cursos_disponibles %}
+                                <div class="course-card-panel cyber-panel">
+                                    <div class="course-header">
+                                        <div class="course-icon-badge">{{ curso.icon }}</div>
+                                        <div class="course-main-info">
+                                            <h3>{{ curso.title }}</h3>
+                                            <p>{{ curso.description }}</p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Progreso (siempre 0% para los disponibles, pero mostramos la barra inicial) -->
+                                    <div class="course-progress-container">
+                                        <div class="progress-info-row">
+                                            <span>COMPLETADO AL 0%</span>
+                                            <span>0 Capítulos</span>
+                                        </div>
+                                        <div class="progress-track">
+                                            <div class="progress-bar-fill shadow-glow-blue" style="width: 0%;"></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Sesiones y Contenidos -->
+                                    <div class="seasons-container" style="margin-top: 25px;">
+                                        {% for session in curso.sessions.all %}
+                                            <div class="season-accordion">
+                                                <div class="season-accordion-header">
+                                                    <span class="season-title-text">Sesión {{ session.order }}: {{ session.title }}</span>
+                                                </div>
+                                                <div class="season-chapters-list">
+                                                    <div class="chapter-row">
+                                                        <div class="chapter-left">
+                                                            <span class="chapter-status-indicator">▶️</span>
+                                                            <span class="chapter-title-text">Contenido Interactivo ({{ session.items.count }} elementos)</span>
+                                                        </div>
+                                                        <a href="{% url 'ver_sesion' session.id %}" class="cyber-btn btn-neon-blue btn-small">
+                                                            INICIAR SESIÓN
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Botón Ver Más -->
+                        {% if cursos_disponibles|length > 2 %}
+                            <div class="ver-mas-btn-container">
+                                <a class="ver-mas-link" id="btnVerMas" onclick="toggleVerMas()">
+                                    Ver más <span>▼</span>
+                                </a>
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <div class="cyber-panel text-center py-5">
+                            <p style="color: var(--theme-card-muted);">¡Excelente! Has completado o iniciado todos los cursos disponibles.</p>
+                        </div>
+                    {% endif %}
+                </section>
+
+            </main>
+        </div>
+
+    </div>
+
+    <!-- Modal para el Certificado/Diploma -->
+    <div id="diplomaModal" class="diploma-modal" style="display: none;">
+        <div class="diploma-modal-content">
+            <span class="close-modal" onclick="cerrarDiploma()">&times;</span>
+            
+            <div class="diploma-card-container">
+                <div class="diploma-border"></div>
+                <div class="diploma-watermark">🛡️</div>
+                <header class="diploma-header">
+                    <h2>EDUFORTRESS</h2>
+                    <h3>CERTIFICADO DE FORMACIÓN PROFESIONAL</h3>
+                </header>
+                <div class="diploma-body">
+                    <p class="certify-text">Se certifica formalmente que el Agente</p>
+                    <p id="diplomaUser" class="student-name">Juan Pérez</p>
+                    <p class="certify-text">ha completado satisfactoriamente el entrenamiento de ciberseguridad corporativa e ingeniería social en el curso</p>
+                    <p id="diplomaCourse" class="course-name">Fundamentos de Ciberseguridad</p>
+                    <p class="certify-text">demostrando conocimientos avanzados y habilidades técnicas para prevenir, mitigar y reportar incidentes de seguridad digital corporativa.</p>
+                </div>
+                <footer class="diploma-footer">
+                    <div class="signature">
+                        <div class="sig-line"></div>
+                        <p>Director de EduFortress</p>
+                    </div>
+                    <div class="diploma-seal">
+                        🛡️ SECURE
+                    </div>
+                </footer>
+            </div>
+            
+            <div style="text-align: center; margin-top: 20px;">
+                <button onclick="window.print()" class="cyber-btn btn-neon-blue">IMPRIMIR / DESCARGAR PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts de interactividad -->
+    <script>
+        // Cambiar color de avatar vía AJAX
+        function toggleColorPicker() {
+            const picker = document.getElementById('colorPicker');
+            picker.classList.toggle('active');
+        }
+
+        function changeAvatarColor(color) {
+            fetch("{% url 'editar_avatar_color' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: 'color=' + color
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    const avatar = document.getElementById('profileAvatar');
+                    avatar.className = 'profile-avatar avatar-color-' + color;
+                    document.getElementById('colorPicker').classList.remove('active');
+                } else {
+                    alert('Error al actualizar el color.');
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert('Error al conectar con el servidor.');
+            });
+        }
+
+        // Alternancia del botón "Ver más" de Cursos Disponibles
+        function toggleVerMas() {
+            const grid = document.getElementById('availableCoursesGrid');
+            const btn = document.getElementById('btnVerMas');
+            if (grid.classList.contains('collapsed')) {
+                grid.classList.remove('collapsed');
+                btn.innerHTML = 'Ver menos <span>▲</span>';
+            } else {
+                grid.classList.add('collapsed');
+                btn.innerHTML = 'Ver más <span>▼</span>';
+            }
+        }
+
+        // Alternancia de Temas (Claro / Oscuro)
+        function toggleTheme() {
+            const body = document.body;
+            if (body.classList.contains('theme-light')) {
+                body.classList.remove('theme-light');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                body.classList.add('theme-light');
+                localStorage.setItem('theme', 'light');
+            }
+        }
+
+        // Cargar tema predeterminado
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'light') {
+                document.body.classList.add('theme-light');
+            }
+        });
+
+        // Funciones del Diploma Modal
+        function mostrarDiploma(nombre, curso) {
+            document.getElementById('diplomaUser').innerText = nombre;
+            document.getElementById('diplomaCourse').innerText = curso;
+            document.getElementById('diplomaModal').style.display = 'flex';
+        }
+        function cerrarDiploma() {
+            document.getElementById('diplomaModal').style.display = 'none';
+        }
+    </script>
+</body>
+</html>

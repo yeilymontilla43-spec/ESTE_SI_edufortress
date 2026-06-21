@@ -1,0 +1,530 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduFortress | Administrar Curso</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        .admin-section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 15px;
+        }
+        .action-row {
+            display: flex;
+            gap: 10px;
+        }
+        .card-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .item-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            transition: 0.2s;
+        }
+        .item-card:hover {
+            border-color: var(--border-hover);
+            background: rgba(255,255,255,0.04);
+        }
+        .item-details h3 {
+            margin: 0;
+            font-size: 1.1rem;
+            color: var(--text-main);
+        }
+        .item-meta {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 5px;
+        }
+        .btn-group {
+            display: flex;
+            gap: 8px;
+        }
+        /* Estilos del modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.active {
+            display: flex;
+        }
+        .modal-content {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            width: 90%;
+            max-width: 600px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            animation: slideUp 0.3s ease;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+        }
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.3rem;
+            color: var(--text-main);
+            font-family: var(--font-heading);
+        }
+        .close {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .close:hover {
+            color: var(--destructive);
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--input-bg);
+            color: var(--text-main);
+            box-sizing: border-box;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        .question-options-container {
+            display: none;
+            margin-top: 10px;
+            border-top: 1px dashed var(--border);
+            padding-top: 10px;
+        }
+    </style>
+</head>
+<body class="cyber-body">
+    <div class="cyber-grid"></div>
+
+    <div class="panel-layout">
+        <!-- Sidebar Izquierda -->
+        <aside class="panel-sidebar">
+            <div class="sidebar-logo">
+                <span class="logo-shield">🛡️</span> EDUFORTRESS
+            </div>
+
+            <div class="sidebar-profile">
+                <div class="profile-avatar avatar-color-{{ profile.avatar_color }}" style="font-size: 2rem;">AD</div>
+                <div class="profile-name">ADMINISTRADOR</div>
+                <div class="profile-rank" style="background-color: var(--destructive); color: white;">Super Administrador</div>
+            </div>
+
+            <div class="sidebar-section">
+                <h4 class="sidebar-section-title">Navegación</h4>
+                <div class="sidebar-courses-list">
+                    <a href="{% url 'admin_dashboard' %}" class="sidebar-course-item completed" style="text-decoration:none; display:block; color: inherit;">
+                        ◀ Volver al Panel
+                    </a>
+                </div>
+            </div>
+
+            <div class="sidebar-section sidebar-footer">
+                <h4 class="sidebar-section-title">Sesión</h4>
+                <a href="{% url 'logout' %}" class="sidebar-action-btn logout-btn">🚪 Cerrar Sesión</a>
+            </div>
+        </aside>
+
+        <!-- Contenedor Principal -->
+        <div class="panel-main">
+            <header class="panel-topbar">
+                <h1>ADMINISTRAR CURSO: {{ course.title }}</h1>
+            </header>
+
+            <main class="panel-content">
+                <!-- Alertas de Django -->
+                {% if messages %}
+                    <div class="alert-container">
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }}">
+                                <span class="alert-icon">🛡️</span>
+                                <div class="alert-text">{{ message }}</div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <!-- Detalles del Curso -->
+                <div class="cyber-panel" style="padding: 25px; margin-bottom: 30px; display: flex; align-items: center; gap: 20px;">
+                    <span style="font-size: 3rem;">{{ course.icon }}</span>
+                    <div style="flex: 1;">
+                        <h2 style="font-family: var(--font-heading); color: var(--text-main); margin: 0;">{{ course.title }}</h2>
+                        <p style="color: var(--text-muted); margin-top: 5px;">{{ course.description }}</p>
+                        <div style="margin-top: 15px; display: flex; gap: 10px;">
+                            <button onclick="openModal('modalEditarCurso')" class="cyber-btn btn-neon-orange btn-small">EDITAR CURSO</button>
+                            <button onclick="openModal('modalDeleteCurso')" class="cyber-btn btn-neon-gray btn-small" style="background-color: var(--destructive); color: white;">ELIMINAR CURSO</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GESTIÓN DE SESIONES -->
+                <div class="cyber-panel" style="margin-bottom: 35px;">
+                    <div class="cyber-panel-header">
+                        <h2><span class="terminal-symbol">></span> SESIONES DEL CURSO</h2>
+                        <button onclick="openModal('modalSesion')" class="cyber-btn btn-neon-green btn-small">+ NUEVA SESIÓN</button>
+                    </div>
+
+                    <div class="panel-body" style="padding: 20px;">
+                        {% if sesiones %}
+                            <div class="card-list">
+                                {% for sesion in sesiones %}
+                                    <div class="item-card">
+                                        <div class="item-details">
+                                            <h3>Sesión {{ sesion.order }}: {{ sesion.title }}</h3>
+                                            <div class="item-meta">Contenidos interactivos en carrusel: {{ sesion.items.count }} elementos</div>
+                                        </div>
+                                        <div class="btn-group">
+                                            <a href="{% url 'admin_sesion_detalle' sesion.id %}" class="cyber-btn btn-neon-blue btn-small">GESTIONAR CONTENIDOS</a>
+                                            <button onclick="openEditSesion('{{ sesion.id }}', '{{ sesion.title }}', '{{ sesion.order }}')" class="cyber-btn btn-neon-orange btn-small">EDITAR</button>
+                                            <button onclick="openDeleteSesion('{{ sesion.id }}', '{{ sesion.title }}')" class="cyber-btn btn-neon-gray btn-small" style="background-color: var(--destructive); color: white;">ELIMINAR</button>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="empty-state py-5 text-center">
+                                <p style="color: var(--text-muted);">Aún no has agregado sesiones a este curso.</p>
+                                <button onclick="openModal('modalSesion')" class="cyber-btn btn-neon-blue" style="margin-top: 15px;">CREAR PRIMERA SESIÓN</button>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- GESTIÓN DE PRUEBA FINAL -->
+                <div class="cyber-panel">
+                    <div class="cyber-panel-header">
+                        <h2><span class="terminal-symbol">></span> PRUEBA FINAL DEL CURSO</h2>
+                        <div class="action-row">
+                            <a href="{% url 'generar_examen_automatico' course.id %}" class="cyber-btn btn-neon-blue btn-small" onclick="return confirm('¿Estás seguro de autogenerar las preguntas? Esto eliminará las preguntas de examen final actuales y creará copias de los quizzes de las sesiones.')">
+                                ⚡ AUTOGENERAR DESDE SESIONES
+                            </a>
+                            <button onclick="openModal('modalPreguntaFinal')" class="cyber-btn btn-neon-green btn-small">+ AGREGAR PREGUNTA MANUAL</button>
+                        </div>
+                    </div>
+
+                    <div class="panel-body" style="padding: 20px;">
+                        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">
+                            La prueba final requiere una nota mínima de <strong>70 puntos</strong> para aprobarse. Al completarse, otorga 90 monedas y una medalla oficial.
+                        </p>
+                        {% if preguntas_finales %}
+                            <div class="card-list">
+                                {% for q in preguntas_finales %}
+                                    <div class="item-card" style="align-items: flex-start;">
+                                        <div class="item-details" style="flex: 1;">
+                                            <h3>Pregunta: {{ q.question_text }}</h3>
+                                            <div class="item-meta">
+                                                Tipo: <strong>{{ q.get_question_type_display }}</strong> | 
+                                                Respuesta Correcta: <strong class="text-neon-green">{{ q.correct_answer }}</strong>
+                                                {% if q.question_type == 'choice' %}
+                                                    <br><span style="font-size: 0.8rem; color: var(--text-muted);">
+                                                        A: {{ q.option_a }} | B: {{ q.option_b }} | C: {{ q.option_c }} | D: {{ q.option_d }}
+                                                    </span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        <div class="btn-group" style="align-self: center;">
+                                            <button onclick="openEditPregunta('{{ q.id }}', '{{ q.question_text|escapejs }}', '{{ q.question_type }}', '{{ q.option_a|escapejs }}', '{{ q.option_b|escapejs }}', '{{ q.option_c|escapejs }}', '{{ q.option_d|escapejs }}', '{{ q.correct_answer|escapejs }}')" class="cyber-btn btn-neon-orange btn-small">EDITAR</button>
+                                            <button onclick="openDeletePregunta('{{ q.id }}')" class="cyber-btn btn-neon-gray btn-small" style="background-color: var(--destructive); color: white;">ELIMINAR</button>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="empty-state py-5 text-center">
+                                <p style="color: var(--text-muted);">No hay preguntas configuradas en la prueba final de este curso.</p>
+                                <div style="margin-top: 15px; display: inline-flex; gap: 10px;">
+                                    <a href="{% url 'generar_examen_automatico' course.id %}" class="cyber-btn btn-neon-blue">GENERAR AUTOMÁTICAMENTE</a>
+                                    <button onclick="openModal('modalPreguntaFinal')" class="cyber-btn btn-neon-green">CREAR PREGUNTA MANUAL</button>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- MODAL CREAR / EDITAR SESIÓN -->
+    <div id="modalSesion" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalSesionTitle">Nueva Sesión</h2>
+                <span class="close" onclick="closeModal('modalSesion')">&times;</span>
+            </div>
+            <form method="POST" id="formSesion" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="action" id="actionSesion" value="crear_sesion">
+                <input type="hidden" name="session_id" id="editSessionId">
+                
+                <div class="form-group">
+                    <label for="sessionTitle">Nombre de la Sesión</label>
+                    <input type="text" id="sessionTitle" name="title" required placeholder="Ej. Higiene digital básica">
+                </div>
+                <div class="form-group">
+                    <label for="sessionOrder">Orden secuencial (Número entero)</label>
+                    <input type="number" id="sessionOrder" name="order" value="1" min="1" required>
+                </div>
+                <div class="form-group">
+                    <label for="fileUpload">Archivo Adjunto (PDF, Video, etc.) Opcional</label>
+                    <input type="file" id="fileUpload" name="file_upload" accept=".pdf,video/*,.ppt,.pptx">
+                </div>
+                <button type="submit" class="cyber-btn btn-neon-blue w-100" style="margin-top: 15px;">GUARDAR SESIÓN</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL EDITAR CURSO -->
+    <div id="modalEditarCurso" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Editar Curso</h2>
+                <span class="close" onclick="closeModal('modalEditarCurso')">&times;</span>
+            </div>
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="editar_curso">
+                <div class="form-group">
+                    <label for="editCourseTitle">Nombre del Curso</label>
+                    <input type="text" id="editCourseTitle" name="title" value="{{ course.title }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="editCourseDesc">Descripción del Curso</label>
+                    <textarea id="editCourseDesc" name="description" rows="4" style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--input-bg); color: var(--text-main); box-sizing: border-box; resize: vertical;" required>{{ course.description }}</textarea>
+                </div>
+                <button type="submit" class="cyber-btn btn-neon-orange w-100" style="margin-top: 15px;">GUARDAR CAMBIOS</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIRMAR ELIMINAR CURSO -->
+    <div id="modalDeleteCurso" class="modal">
+        <div class="modal-content" style="max-width: 450px; text-align: center;">
+            <div class="modal-header" style="justify-content: center;">
+                <h2>⚠️ ¿Confirmar Eliminación?</h2>
+            </div>
+            <p style="color: var(--text-main); margin-bottom: 20px;">
+                Estás a punto de eliminar el curso "<strong>{{ course.title }}</strong>" por completo. Esto eliminará todas sus sesiones, contenidos, preguntas finales y el progreso de los estudiantes asociados. <strong>Esta acción no se puede deshacer.</strong>
+            </p>
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="eliminar_curso">
+                <div style="display: flex; gap: 15px; justify-content: center;">
+                    <button type="button" class="cyber-btn btn-neon-gray" onclick="closeModal('modalDeleteCurso')">CANCELAR</button>
+                    <button type="submit" class="cyber-btn btn-neon-blue" style="background-color: var(--destructive); color: white;">SÍ, ELIMINAR CURSO</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIRMAR ELIMINAR SESIÓN -->
+    <div id="modalDeleteSesion" class="modal">
+        <div class="modal-content" style="max-width: 450px; text-align: center;">
+            <div class="modal-header" style="justify-content: center;">
+                <h2>⚠️ ¿Confirmar Eliminación?</h2>
+            </div>
+            <p style="color: var(--text-main); margin-bottom: 20px;">
+                Estás a punto de eliminar la sesión "<strong id="deleteSessionName"></strong>" junto con todos sus contenidos asociados del carrusel.
+            </p>
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="eliminar_sesion">
+                <input type="hidden" name="session_id" id="deleteSessionId">
+                <div style="display: flex; gap: 15px; justify-content: center;">
+                    <button type="button" class="cyber-btn btn-neon-gray" onclick="closeModal('modalDeleteSesion')">CANCELAR</button>
+                    <button type="submit" class="cyber-btn btn-neon-blue" style="background-color: var(--destructive); color: white;">SÍ, ELIMINAR</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL CREAR / EDITAR PREGUNTA FINAL -->
+    <div id="modalPreguntaFinal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalPreguntaTitle">Nueva Pregunta Examen Final</h2>
+                <span class="close" onclick="closeModal('modalPreguntaFinal')">&times;</span>
+            </div>
+            <form method="POST" id="formPregunta">
+                {% csrf_token %}
+                <input type="hidden" name="action" id="actionPregunta" value="crear_pregunta_final">
+                <input type="hidden" name="question_id" id="editQuestionId">
+
+                <div class="form-group">
+                    <label for="questionText">Pregunta / Enunciado</label>
+                    <input type="text" id="questionText" name="question_text" required placeholder="¿Qué significa el cifrado de extremo a extremo?">
+                </div>
+
+                <div class="form-group">
+                    <label for="questionType">Tipo de Respuesta</label>
+                    <select id="questionType" name="question_type" onchange="toggleOptions(this.value)">
+                        <option value="choice">Selección Simple (Opciones A, B, C, D)</option>
+                        <option value="text">Respuesta Escrita (Campo de texto libre)</option>
+                    </select>
+                </div>
+
+                <!-- Contenedor de Opciones para Selección Simple -->
+                <div class="question-options-container" id="optionsContainer" style="display: block;">
+                    <div class="form-group">
+                        <label for="optA">Opción A</label>
+                        <input type="text" id="optA" name="option_a" placeholder="Opción A">
+                    </div>
+                    <div class="form-group">
+                        <label for="optB">Opción B</label>
+                        <input type="text" id="optB" name="option_b" placeholder="Opción B">
+                    </div>
+                    <div class="form-group">
+                        <label for="optC">Opción C</label>
+                        <input type="text" id="optC" name="option_c" placeholder="Opción C">
+                    </div>
+                    <div class="form-group">
+                        <label for="optD">Opción D</label>
+                        <input type="text" id="optD" name="option_d" placeholder="Opción D">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="correctAnswer" id="labelCorrectAnswer">Respuesta Correcta (Indica 'A', 'B', 'C' o 'D')</label>
+                    <input type="text" id="correctAnswer" name="correct_answer" required placeholder="A">
+                </div>
+
+                <button type="submit" class="cyber-btn btn-neon-blue w-100" style="margin-top: 15px;">GUARDAR PREGUNTA</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIRMAR ELIMINAR PREGUNTA -->
+    <div id="modalDeletePregunta" class="modal">
+        <div class="modal-content" style="max-width: 450px; text-align: center;">
+            <div class="modal-header" style="justify-content: center;">
+                <h2>⚠️ ¿Confirmar Eliminación?</h2>
+            </div>
+            <p style="color: var(--text-main); margin-bottom: 20px;">
+                ¿Estás seguro de que deseas eliminar esta pregunta del examen final permanentemente?
+            </p>
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="eliminar_pregunta_final">
+                <input type="hidden" name="question_id" id="deleteQuestionId">
+                <div style="display: flex; gap: 15px; justify-content: center;">
+                    <button type="button" class="cyber-btn btn-neon-gray" onclick="closeModal('modalDeletePregunta')">CANCELAR</button>
+                    <button type="submit" class="cyber-btn btn-neon-blue" style="background-color: var(--destructive); color: white;">ELIMINAR</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openModal(id) {
+            document.getElementById(id).classList.add('active');
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        // Acciones Sesión
+        function openEditSesion(id, title, order) {
+            document.getElementById('modalSesionTitle').innerText = 'Editar Sesión';
+            document.getElementById('actionSesion').value = 'editar_sesion';
+            document.getElementById('editSessionId').value = id;
+            document.getElementById('sessionTitle').value = title;
+            document.getElementById('sessionOrder').value = order;
+            openModal('modalSesion');
+        }
+
+        function openDeleteSesion(id, name) {
+            document.getElementById('deleteSessionId').value = id;
+            document.getElementById('deleteSessionName').innerText = name;
+            openModal('modalDeleteSesion');
+        }
+
+        // Acciones Pregunta Final
+        function toggleOptions(type) {
+            const container = document.getElementById('optionsContainer');
+            const label = document.getElementById('labelCorrectAnswer');
+            const input = document.getElementById('correctAnswer');
+            if (type === 'choice') {
+                container.style.display = 'block';
+                label.innerText = "Respuesta Correcta (Indica 'A', 'B', 'C' o 'D')";
+                input.placeholder = "A";
+                document.getElementById('optA').required = true;
+                document.getElementById('optB').required = true;
+                document.getElementById('optC').required = true;
+                document.getElementById('optD').required = true;
+            } else {
+                container.style.display = 'none';
+                label.innerText = "Respuesta Correcta Escrita (Palabra exacta en minúsculas)";
+                input.placeholder = "phishing";
+                document.getElementById('optA').required = false;
+                document.getElementById('optB').required = false;
+                document.getElementById('optC').required = false;
+                document.getElementById('optD').required = false;
+            }
+        }
+
+        function openEditPregunta(id, text, type, a, b, c, d, correct) {
+            document.getElementById('modalPreguntaTitle').innerText = 'Editar Pregunta Examen';
+            document.getElementById('actionPregunta').value = 'editar_pregunta_final';
+            document.getElementById('editQuestionId').value = id;
+            document.getElementById('questionText').value = text;
+            document.getElementById('questionType').value = type;
+            toggleOptions(type);
+            document.getElementById('optA').value = a;
+            document.getElementById('optB').value = b;
+            document.getElementById('optC').value = c;
+            document.getElementById('optD').value = d;
+            document.getElementById('correctAnswer').value = correct;
+            openModal('modalPreguntaFinal');
+        }
+
+        function openDeletePregunta(id) {
+            document.getElementById('deleteQuestionId').value = id;
+            openModal('modalDeletePregunta');
+        }
+    </script>
+</body>
+</html>

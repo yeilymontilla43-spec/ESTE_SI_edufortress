@@ -1,0 +1,184 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduFortress | Blindaje Digital Corporativo</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=123">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="cyber-body">
+
+    <!-- Efecto de red cibernética de fondo -->
+    <div class="cyber-grid"></div>
+
+    <!-- Navegación Premium adaptada a Figma -->
+    <nav class="cyber-navbar navbar-figma">
+        <div class="nav-logo">
+            <span class="logo-shield">🛡️</span> EDUFORTRESS
+        </div>
+        <div class="menu">
+            <a href="#cursos" class="cyber-link">Módulos</a>
+            {% if request.user.is_authenticated %}
+                {% if request.user.profile.role == 'admin' %}
+                    <a href="{% url 'admin_dashboard' %}" class="cyber-btn btn-neon-orange" style="line-height:2.2; text-decoration:none;">CONSOLA ADMIN</a>
+                {% else %}
+                    <a href="{% url 'student_dashboard' %}" class="cyber-btn btn-neon-green" style="line-height:2.2; text-decoration:none;">CONSOLA AGENTE</a>
+                {% endif %}
+            {% else %}
+                <a href="{% url 'login' %}" class="cyber-btn btn-neon-blue-nav" style="line-height:2.2; text-decoration:none; margin-right: 10px;">INICIAR SESIÓN</a>
+                <a href="{% url 'login' %}?modo=registro" class="cyber-btn btn-neon-green" style="line-height:2.2; text-decoration:none;">REGISTRARSE</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- Héroe Recreado según Figma Mockup -->
+    <section class="figma-hero">
+        <div class="figma-hero-grid">
+            <!-- Columna Izquierda (Información y Stats) -->
+            <div class="figma-hero-left">
+                <div class="cyber-badge-glow" style="margin-bottom: 20px;">DEFENSA CORPORATIVA ACTIVA</div>
+                <h1 class="figma-hero-title">Domina la<br>Ciberseguridad</h1>
+                <p class="figma-hero-desc">
+                    Plataforma líder en formación especializada para profesionales de seguridad informática. Aprende de expertos, identifica vectores de ataque de ingeniería social y certifícate en las tecnologías más demandadas.
+                </p>
+                
+                <div class="figma-hero-buttons">
+                    {% if request.user.is_authenticated %}
+                        {% if request.user.profile.role == 'admin' %}
+                            <a href="{% url 'admin_dashboard' %}" class="btn-figma-white">
+                                PANEL ADMINISTRADOR ➔
+                            </a>
+                        {% else %}
+                            <a href="{% url 'student_dashboard' %}" class="btn-figma-white">
+                                PANEL PROFESIONAL ➔
+                            </a>
+                        {% endif %}
+                    {% else %}
+                        <a href="{% url 'login' %}" class="btn-figma-white">
+                            Comenzar Ahora ➔
+                        </a>
+                    {% endif %}
+                    <a href="#cursos" class="btn-figma-outline">
+                        Explorar Cursos
+                    </a>
+                </div>
+
+                <!-- Estadísticas Horizontales -->
+                <div class="figma-hero-stats">
+                    <div class="figma-stat-item">
+                        <span class="figma-stat-num">{{ cursos.count|default:"2" }}</span>
+                        <span class="figma-stat-lbl">Cursos Especializados</span>
+                    </div>
+                    <div class="figma-stat-item">
+                        <span class="figma-stat-num">20+</span>
+                        <span class="figma-stat-lbl">Capítulos de Contenido</span>
+                    </div>
+                    <div class="figma-stat-item">
+                        <span class="figma-stat-num">100%</span>
+                        <span class="figma-stat-lbl">Online & Flexible</span>
+                    </div>
+                    <div class="figma-stat-item">
+                        <span class="figma-stat-num">24/7</span>
+                        <span class="figma-stat-lbl">Soporte de Seguridad</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Columna Derecha (Tarjeta Glassmorphism) -->
+            <div class="figma-hero-right">
+                <div class="glass-card">
+                    <div class="glass-card-header">
+                        <span>🔓</span> Contenido Premium
+                    </div>
+                    
+                    <!-- Cápsulas de cursos dinámicos -->
+                    {% for curso in cursos|slice:":5" %}
+                        <div class="glass-capsule">
+                            <span class="check-circle">✓</span>
+                            {{ curso.title }}
+                        </div>
+                    {% empty %}
+                        <div class="glass-capsule">
+                            <span class="check-circle">✓</span>
+                            Fundamentos de Ciberseguridad
+                        </div>
+                        <div class="glass-capsule">
+                            <span class="check-circle">✓</span>
+                            Ethical Hacking & Pentesting
+                        </div>
+                        <div class="glass-capsule">
+                            <span class="check-circle">✓</span>
+                            Seguridad en Aplicaciones Web
+                        </div>
+                    {% endfor %}
+
+                    {% if cursos.count > 5 %}
+                        <div class="glass-card-footer">
+                            + {{ cursos.count|add:"-5" }} cursos adicionales
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Curva Wave inferior para transición fluida al blanco -->
+        <div class="wave-divider">
+            <svg data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
+                <path d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V120H0V0C26.9,8.75,57.05,18.3,88.43,26.85,150.3,43.76,219.78,65.31,321.39,56.44Z" class="shape-fill"></path>
+            </svg>
+        </div>
+    </section>
+
+    <!-- Sección de Cursos y Módulos -->
+    <section id="cursos" class="seccion-cursos-landing">
+        <div class="container">
+            <h2 class="section-title text-center"><span class="terminal-symbol">></span> MÓDULOS ACADÉMICOS DE BLINDAJE</h2>
+            <p class="section-subtitle text-center" style="color: #cbd5e0; margin-bottom: 50px; max-width: 600px; margin-left: auto; margin-right: auto;">
+                Explora las temporadas y capítulos diseñados minuciosamente para erradicar las vulnerabilidades informáticas corporativas.
+            </p>
+
+            <div class="grid-cursos-landing">
+                {% if cursos %}
+                    {% for curso in cursos %}
+                        <div class="card-curso-landing cyber-panel">
+                            <div class="cyber-border-top"></div>
+                            
+                            <div class="card-icon-header">
+                                <h3>{{ curso.title }}</h3>
+                            </div>
+                            
+                            <p class="landing-course-desc">{{ curso.description }}</p>
+                            
+                            <h4 style="color: var(--secondary); font-size: 0.9rem; margin-bottom: 12px; font-family: 'Space Grotesk', sans-serif;">TEMARIO INCLUIDO:</h4>
+                            <ul class="landing-chapter-list">
+                                {% for session in curso.sessions.all %}
+                                    <li class="season-li-header"><strong>{{ session.title }}</strong></li>
+                                    {% for item in session.items.all %}
+                                        <li>Elemento {{ item.order }}: {{ item.title }}</li>
+                                    {% endfor %}
+                                {% endfor %}
+                            </ul>
+
+                            <div style="margin-top: 25px;">
+                                <a href="{% url 'login' %}" class="cyber-btn btn-neon-blue w-100 text-center text-decoration-none d-block py-2" style="box-sizing: border-box;">
+                                    ANALIZAR MÓDULO
+                                </a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="cyber-panel text-center py-5 w-100">
+                        <p>No hay cursos sembrados actualmente. Inicia sesión como administrador para cargarlos.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+</body>
+</html>

@@ -1,0 +1,284 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduFortress | Examen Final: {{ course.title }}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        .exam-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .exam-header {
+            text-align: center;
+            margin-bottom: 40px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 20px;
+        }
+        
+        .question-card {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+        
+        .question-title {
+            font-size: 1.2rem;
+            color: white;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+        
+        .option-label {
+            display: block;
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.2s;
+            color: var(--theme-card-text);
+        }
+        
+        .option-label:hover {
+            border-color: var(--primary);
+            background: rgba(0, 71, 171, 0.1);
+        }
+        
+        .option-label input[type="radio"] {
+            margin-right: 10px;
+        }
+        
+        .text-input-answer {
+            width: 100%;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--input-bg);
+            color: white;
+            font-family: inherit;
+        }
+
+        /* Result Modal */
+        .result-modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+        .result-content {
+            background: var(--bg-dark);
+            border: 2px solid var(--primary);
+            padding: 40px;
+            border-radius: 12px;
+            text-align: center;
+            max-width: 500px;
+            box-shadow: 0 0 40px rgba(0, 71, 171, 0.5);
+        }
+        .result-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+        .result-title {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            font-family: var(--font-heading);
+        }
+    </style>
+</head>
+<body class="cyber-body">
+    <div class="cyber-grid"></div>
+
+    <div class="panel-layout">
+        <!-- Sidebar -->
+        <aside class="panel-sidebar">
+            <div class="sidebar-logo">
+                <span class="logo-shield">🛡️</span> EDUFORTRESS
+            </div>
+
+            <div class="sidebar-profile">
+                <div class="profile-avatar avatar-color-{{ profile.avatar_color }}">
+                    {{ request.user.first_name|slice:":1"|upper }}{{ request.user.last_name|slice:":1"|upper }}
+                </div>
+                <div class="profile-name">{{ request.user.first_name }}</div>
+                
+                <div class="sidebar-coins" style="margin-top: 15px; text-align: center; font-size: 1.2rem; font-weight: bold; color: var(--neon-orange); text-shadow: 0 0 5px rgba(255,165,0,0.5);">
+                    <span id="sidebarCoinCount">{{ profile.coins }}</span> Monedas
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-courses-list">
+                    <a href="{% url 'student_dashboard' %}" class="sidebar-course-item completed" style="text-decoration:none; display:block; color: inherit;">
+                        ◀ ABANDONAR EXAMEN
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <div class="panel-main">
+            <main class="panel-content">
+                
+                <div class="exam-container">
+                    <div class="exam-header">
+                        <h1 style="color: var(--neon-blue); font-family: var(--font-heading); font-size: 2.5rem; text-transform: uppercase;">
+                            EXAMEN FINAL
+                        </h1>
+                        <h2 style="color: white; margin-top: 10px;">{{ course.title }}</h2>
+                        <p style="color: var(--text-muted); margin-top: 15px;">
+                            Para aprobar este examen debes obtener un mínimo de <strong>70%</strong>. 
+                            Si apruebas, recibirás una medalla oficial en tu perfil y 90 monedas de bonificación.
+                        </p>
+                    </div>
+
+                    {% if preguntas %}
+                        <form id="examForm">
+                            {% csrf_token %}
+                            {% for q in preguntas %}
+                                <div class="question-card">
+                                    <div class="question-title">{{ forloop.counter }}. {{ q.question_text }}</div>
+                                    
+                                    {% if q.question_type == 'choice' %}
+                                        <label class="option-label">
+                                            <input type="radio" name="question_{{ q.id }}" value="A" required>
+                                            A) {{ q.option_a }}
+                                        </label>
+                                        <label class="option-label">
+                                            <input type="radio" name="question_{{ q.id }}" value="B" required>
+                                            B) {{ q.option_b }}
+                                        </label>
+                                        <label class="option-label">
+                                            <input type="radio" name="question_{{ q.id }}" value="C" required>
+                                            C) {{ q.option_c }}
+                                        </label>
+                                        <label class="option-label">
+                                            <input type="radio" name="question_{{ q.id }}" value="D" required>
+                                            D) {{ q.option_d }}
+                                        </label>
+                                    {% else %}
+                                        <input type="text" name="question_{{ q.id }}" class="text-input-answer" placeholder="Escribe tu respuesta..." required>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+
+                            <div style="text-align: center; margin-top: 40px;">
+                                <button type="submit" class="cyber-btn btn-neon-green" style="font-size: 1.2rem; padding: 15px 40px;" id="btnSubmit">
+                                    ENVIAR EXAMEN PARA EVALUACIÓN
+                                </button>
+                            </div>
+                        </form>
+                    {% else %}
+                        <div style="text-align: center; padding: 50px 0;">
+                            <h2 style="color: var(--neon-orange);">El examen aún no tiene preguntas.</h2>
+                            <p style="color: var(--text-muted); margin-top: 10px;">Comunícate con el administrador para que asigne las preguntas finales a este curso.</p>
+                            <a href="{% url 'student_dashboard' %}" class="cyber-btn btn-neon-blue" style="margin-top: 20px;">VOLVER AL PANEL</a>
+                        </div>
+                    {% endif %}
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal de Resultado -->
+    <div id="resultModal" class="result-modal">
+        <div class="result-content" id="resultContent">
+            <div class="result-icon" id="resultIcon">🏆</div>
+            <h2 class="result-title" id="resultTitle">¡Examen Aprobado!</h2>
+            <p style="color: var(--text-main); font-size: 1.2rem; margin-bottom: 20px;" id="resultMessage">
+                Has obtenido un 100%.
+            </p>
+            <div id="rewardsContainer" style="display: none; background: rgba(0,0,0,0.3); border-radius: 8px; padding: 20px; margin-bottom: 25px;">
+                <h4 style="color: var(--neon-orange); margin-bottom: 10px;">RECOMPENSAS OBTENIDAS</h4>
+                <div style="font-size: 1.2rem; font-weight: bold; margin-bottom: 5px;">🪙 +90 Monedas</div>
+                <div style="font-size: 1.2rem; font-weight: bold; color: var(--neon-blue);" id="rewardBadge">🥇 Medalla de Curso</div>
+            </div>
+            <a href="{% url 'student_dashboard' %}" class="cyber-btn btn-neon-blue w-100" style="text-decoration: none;">VOLVER AL PANEL</a>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('examForm')?.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const btn = document.getElementById('btnSubmit');
+            btn.disabled = true;
+            btn.innerText = 'EVALUANDO...';
+            
+            const formData = new FormData(this);
+            
+            fetch("{% url 'procesar_examen_final' course.id %}", {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                const modal = document.getElementById('resultModal');
+                const title = document.getElementById('resultTitle');
+                const message = document.getElementById('resultMessage');
+                const icon = document.getElementById('resultIcon');
+                const rewards = document.getElementById('rewardsContainer');
+                
+                modal.style.display = 'flex';
+                message.innerText = data.message;
+                
+                if (data.success) {
+                    title.innerText = '¡EXAMEN APROBADO!';
+                    title.style.color = 'var(--neon-green)';
+                    icon.innerText = '🏆';
+                    
+                    if (data.coins_earned > 0) {
+                        rewards.style.display = 'block';
+                        document.getElementById('rewardBadge').innerText = '🥇 ' + data.badge;
+                        // Update local coin counter just in case
+                        let currentCoins = parseInt(document.getElementById('sidebarCoinCount').innerText);
+                        document.getElementById('sidebarCoinCount').innerText = currentCoins + data.coins_earned;
+                    }
+                } else {
+                    title.innerText = 'EXAMEN REPROBADO';
+                    title.style.color = 'var(--destructive)';
+                    icon.innerText = '❌';
+                    btn.disabled = false;
+                    btn.innerText = 'VOLVER A INTENTAR';
+                    
+                    // Modify the button in modal to close it instead of redirecting
+                    const backBtn = modal.querySelector('a');
+                    backBtn.href = "#";
+                    backBtn.onclick = function(ev) {
+                        ev.preventDefault();
+                        modal.style.display = 'none';
+                    };
+                    backBtn.innerText = "CERRAR Y REVISAR RESPUESTAS";
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert("Ocurrió un error al procesar el examen.");
+                btn.disabled = false;
+                btn.innerText = 'ENVIAR EXAMEN PARA EVALUACIÓN';
+            });
+        });
+    </script>
+</body>
+</html>

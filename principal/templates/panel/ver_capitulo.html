@@ -1,0 +1,405 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduFortress | Lectura de Capítulo</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="cyber-body">
+
+    <div class="cyber-grid"></div>
+    
+    <nav class="cyber-navbar">
+        <div class="nav-logo">
+            <span class="logo-shield">🛡️</span> EDU<span class="text-neon-blue">FORTRESS</span>
+        </div>
+        <div class="nav-user">
+            <span class="username-text">Agente: {{ request.user.username }}</span>
+            <a href="{% url 'student_dashboard' %}" class="btn-logout" style="background-color: var(--primary);">Volver al Panel</a>
+        </div>
+    </nav>
+
+    <main class="dashboard-container reader-container">
+        
+        <header class="reader-header">
+            <div class="cyber-badge">{{ course.title|upper }}</div>
+            <p class="season-subtitle">{{ season.title }}</p>
+            <h1>Capítulo {{ chapter.order }}: {{ chapter.title }}</h1>
+        </header>
+
+        <!-- Lector y Reproductor TTS -->
+        <section class="reader-split-grid">
+            
+            <!-- Panel del Contenido (Lector) -->
+            <article class="reading-card cyber-panel">
+                <div class="cyber-panel-header">
+                    <h2><span class="terminal-symbol">></span> DOCUMENTACIÓN DE SEGURIDAD</h2>
+                    <div class="panel-lights">
+                        <span class="light green-light"></span>
+                    </div>
+                </div>
+
+                <div class="chapter-content-body" id="chapterText">
+                    {{ chapter.content|safe|linebreaksbr }}
+                </div>
+            </article>
+
+            <!-- Panel de Control Lateral (Audio y Progreso) -->
+            <aside class="sidebar-controls">
+                
+                <!-- Reproductor de Audio Sintetizado (Lectura Automática) -->
+                <div class="audio-player-card cyber-panel">
+                    <div class="cyber-panel-header">
+                        <h2>🔊 SINTETIZADOR DE VOZ</h2>
+                    </div>
+                    
+                    <div class="audio-controls-row">
+                        <button id="btnPlay" class="cyber-btn btn-neon-green" onclick="togglePlay()">
+                            ▶️ ESCUCHAR CAPÍTULO
+                        </button>
+                        <button id="btnStop" class="cyber-btn btn-neon-gray" onclick="stopSpeech()">
+                            ⏹️ DETENER
+                        </button>
+                    </div>
+
+                    <!-- Configuración de voz del Sintetizador -->
+                    <div class="tts-options" style="margin-top: 15px;">
+                        <div class="form-group-small">
+                            <label for="voiceSelect">Voz disponible:</label>
+                            <select id="voiceSelect" class="cyber-select" onchange="changeVoice()"></select>
+                        </div>
+
+                        <div class="form-group-small" style="margin-top: 10px;">
+                            <label for="speedRange">Velocidad de lectura: <span id="speedVal">1.0x</span></label>
+                            <input type="range" id="speedRange" class="cyber-range" min="0.5" max="2.0" step="0.1" value="1.0" oninput="changeSpeed(this.value)">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cuestionario del Capítulo -->
+                <div class="quiz-card-panel cyber-panel" id="quizPanel">
+                    <div class="cyber-panel-header">
+                        <h2><span class="terminal-symbol">></span> PRUEBA DE CONOCIMIENTOS</h2>
+                    </div>
+
+                    {% if preguntas %}
+                        <form id="quizForm" class="quiz-form">
+                            {% csrf_token %}
+                            
+                            {% for pregunta in preguntas %}
+                                <div class="quiz-question-block" style="margin-bottom: 20px;">
+                                    <p class="question-title"><strong>Pregunta:</strong> {{ pregunta.question_text }}</p>
+                                    
+                                    <div class="options-group">
+                                        <label class="option-label">
+                                            <input type="radio" name="question_{{ pregunta.id }}" value="A" required>
+                                            <span class="radio-custom"></span>
+                                            <span class="option-text">A) {{ pregunta.option_a }}</span>
+                                        </label>
+                                        
+                                        <label class="option-label">
+                                            <input type="radio" name="question_{{ pregunta.id }}" value="B">
+                                            <span class="radio-custom"></span>
+                                            <span class="option-text">B) {{ pregunta.option_b }}</span>
+                                        </label>
+                                        
+                                        <label class="option-label">
+                                            <input type="radio" name="question_{{ pregunta.id }}" value="C">
+                                            <span class="radio-custom"></span>
+                                            <span class="option-text">C) {{ pregunta.option_c }}</span>
+                                        </label>
+                                        
+                                        <label class="option-label">
+                                            <input type="radio" name="question_{{ pregunta.id }}" value="D">
+                                            <span class="radio-custom"></span>
+                                            <span class="option-text">D) {{ pregunta.option_d }}</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            {% endfor %}
+
+                            <!-- Alerta de Respuesta -->
+                            <div id="quizAlert" class="alert" style="display: none; margin-top: 15px; padding: 10px;"></div>
+
+                            <button type="submit" id="btnSubmitQuiz" class="cyber-btn btn-neon-blue w-100" style="margin-top: 10px;">
+                                VALIDAR PRUEBA DE SEGURIDAD
+                            </button>
+                        </form>
+                    {% else %}
+                        <div class="empty-state">
+                            <p>Este capítulo es informativo y no requiere cuestionario de seguridad.</p>
+                            <button onclick="aprobarCapituloSinQuiz()" class="cyber-btn btn-neon-green w-100">MARCAR COMO ANALIZADO</button>
+                        </div>
+                    {% endif %}
+
+                    <!-- Botón para avanzar, oculto al inicio, se muestra al aprobar -->
+                    <div id="actionButtons" {% if not progress.completed %}style="display: none;"{% endif %} style="margin-top: 20px;">
+                        <p class="text-neon-green text-center" style="margin-bottom: 10px; font-weight: bold;">✓ CAPÍTULO COMPLETADO</p>
+                        
+                        {% if siguiente_cap %}
+                            <a href="{% url 'ver_capitulo' siguiente_cap.id %}" class="cyber-btn btn-neon-green w-100 text-center text-decoration-none d-block py-2">
+                                CONTINUAR AL SIGUIENTE CAPÍTULO ➔
+                            </a>
+                        {% elif siguiente_temp_cap %}
+                            <a href="{% url 'ver_capitulo' siguiente_temp_cap.id %}" class="cyber-btn btn-neon-green w-100 text-center text-decoration-none d-block py-2">
+                                SIGUIENTE TEMPORADA ➔
+                            </a>
+                        {% else %}
+                            <a href="{% url 'student_dashboard' %}" class="cyber-btn btn-neon-green w-100 text-center text-decoration-none d-block py-2">
+                                ENHORABUENA ¡VOLVER AL DASHBOARD!
+                            </a>
+                        {% endif %}
+                    </div>
+
+                </div>
+
+            </aside>
+        </section>
+
+    </main>
+
+    <!-- Canvas de Confetti para efectos visuales premium -->
+    <canvas id="confettiCanvas" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; display: none;"></canvas>
+
+    <!-- Script del Reproductor de Voz y Envío AJAX -->
+    <script>
+        // ---------------- TEXT TO SPEECH (TTS) CODE ----------------
+        let synth = window.speechSynthesis;
+        let utterance = null;
+        let isSpeaking = false;
+        let voices = [];
+
+        function initTTS() {
+            if (!synth) {
+                document.getElementById('btnPlay').disabled = true;
+                document.getElementById('btnPlay').innerText = 'Audio no soportado';
+                return;
+            }
+            
+            // Cargar voces del navegador
+            setTimeout(() => {
+                voices = synth.getVoices();
+                let voiceSelect = document.getElementById('voiceSelect');
+                voiceSelect.innerHTML = '';
+                
+                // Buscar voces en español
+                let esVoices = voices.filter(v => v.lang.includes('es'));
+                
+                if (esVoices.length === 0) esVoices = voices; // si no hay, tomar todas
+                
+                esVoices.forEach((v, index) => {
+                    let opt = document.createElement('option');
+                    opt.value = v.name;
+                    opt.innerText = `${v.name} (${v.lang})`;
+                    voiceSelect.appendChild(opt);
+                });
+            }, 500);
+        }
+
+        window.onload = function() {
+            initTTS();
+        };
+
+        function togglePlay() {
+            if (synth.speaking && !synth.paused) {
+                synth.pause();
+                document.getElementById('btnPlay').innerText = '▶️ REANUDAR AUDIO';
+            } else if (synth.paused) {
+                synth.resume();
+                document.getElementById('btnPlay').innerText = '⏸️ PAUSAR AUDIO';
+            } else {
+                startSpeech();
+            }
+        }
+
+        function startSpeech() {
+            synth.cancel(); // Detener cualquier reproducción previa
+            
+            let text = document.getElementById('chapterText').innerText;
+            utterance = new SpeechSynthesisUtterance(text);
+            
+            // Seleccionar voz configurada
+            let selectedVoiceName = document.getElementById('voiceSelect').value;
+            let selectedVoice = voices.find(v => v.name === selectedVoiceName);
+            if (selectedVoice) utterance.voice = selectedVoice;
+            
+            // Velocidad
+            utterance.rate = parseFloat(document.getElementById('speedRange').value);
+            
+            utterance.onend = function() {
+                document.getElementById('btnPlay').innerText = '▶️ ESCUCHAR CAPÍTULO';
+                synth.cancel();
+            };
+            
+            utterance.onerror = function() {
+                document.getElementById('btnPlay').innerText = '▶️ ESCUCHAR CAPÍTULO';
+                synth.cancel();
+            };
+
+            synth.speak(utterance);
+            document.getElementById('btnPlay').innerText = '⏸️ PAUSAR AUDIO';
+        }
+
+        function stopSpeech() {
+            synth.cancel();
+            document.getElementById('btnPlay').innerText = '▶️ ESCUCHAR CAPÍTULO';
+        }
+
+        function changeVoice() {
+            if (synth.speaking) {
+                startSpeech(); // Reiniciar con nueva voz
+            }
+        }
+
+        function changeSpeed(val) {
+            document.getElementById('speedVal').innerText = val + 'x';
+            if (synth.speaking) {
+                startSpeech(); // Reiniciar con nueva velocidad
+            }
+        }
+
+        // Cancelar audio si el usuario sale de la página
+        window.onbeforeunload = function() {
+            synth.cancel();
+        };
+
+
+        // ---------------- AJAX QUIZ SUBMISSION ----------------
+        const quizForm = document.getElementById('quizForm');
+        if (quizForm) {
+            quizForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                let formData = new FormData(quizForm);
+                let btn = document.getElementById('btnSubmitQuiz');
+                btn.disabled = true;
+                btn.innerText = 'PROCESANDO RESPUESTAS...';
+
+                fetch("{% url 'procesar_quiz' chapter.id %}", {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    btn.disabled = false;
+                    btn.innerText = 'VALIDAR PRUEBA DE SEGURIDAD';
+                    
+                    let alertDiv = document.getElementById('quizAlert');
+                    alertDiv.style.display = 'block';
+                    
+                    if (data.success) {
+                        alertDiv.className = 'alert alert-success';
+                        alertDiv.innerHTML = `<strong>🛡️ ¡Excelente!</strong> ${data.message}`;
+                        
+                        // Ocultar formulario de quiz, mostrar botón de continuar
+                        document.getElementById('btnSubmitQuiz').style.display = 'none';
+                        document.getElementById('actionButtons').style.display = 'block';
+                        
+                        // Lanzar Confetti
+                        dispararConfetti();
+                    } else {
+                        alertDiv.className = 'alert alert-error';
+                        alertDiv.innerHTML = `<strong>⚠️ Alerta de Seguridad:</strong> ${data.message}`;
+                    }
+                })
+                .catch(err => {
+                    btn.disabled = false;
+                    btn.innerText = 'VALIDAR PRUEBA DE SEGURIDAD';
+                    console.error(err);
+                });
+            });
+        }
+
+        function aprobarCapituloSinQuiz() {
+            let formData = new FormData();
+            formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+            
+            fetch("{% url 'procesar_quiz' chapter.id %}", {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('actionButtons').style.display = 'block';
+                    dispararConfetti();
+                }
+            });
+        }
+
+        // Simple efecto Confetti en canvas puro
+        function dispararConfetti() {
+            const canvas = document.getElementById('confettiCanvas');
+            canvas.style.display = 'block';
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            let particles = [];
+            for (let i = 0; i < 150; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    r: Math.random() * 6 + 4,
+                    d: Math.random() * canvas.height,
+                    color: `hsl(${Math.random() * 360}, 90%, 60%)`,
+                    tilt: Math.random() * 10 - 5,
+                    tiltAngleIncremental: Math.random() * 0.07 + 0.02,
+                    tiltAngle: 0
+                });
+            }
+            
+            let animationFrameId;
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                particles.forEach((p, idx) => {
+                    p.tiltAngle += p.tiltAngleIncremental;
+                    p.y += (Math.cos(p.d) + 3 + p.r / 2) / 2;
+                    p.x += Math.sin(p.tiltAngle);
+                    p.tilt = Math.sin(p.tiltAngle - idx / 3) * 15;
+                    
+                    ctx.beginPath();
+                    ctx.lineWidth = p.r;
+                    ctx.strokeStyle = p.color;
+                    ctx.moveTo(p.x + p.tilt + p.r / 2, p.y);
+                    ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r / 2);
+                    ctx.stroke();
+                });
+                
+                update();
+            }
+            
+            function update() {
+                let remaining = 0;
+                particles.forEach(p => {
+                    if (p.y < canvas.height) {
+                        remaining++;
+                    }
+                });
+                
+                if (remaining > 0) {
+                    animationFrameId = requestAnimationFrame(draw);
+                } else {
+                    canvas.style.display = 'none';
+                    cancelAnimationFrame(animationFrameId);
+                }
+            }
+            
+            draw();
+        }
+    </script>
+</body>
+</html>

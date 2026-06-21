@@ -1,0 +1,337 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduFortress | Consola de Administración</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Modal de Crear Curso */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0; top: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-box {
+            background-color: var(--theme-card-bg);
+            border: 1px solid var(--theme-card-border);
+            border-radius: var(--radius);
+            width: 90%; max-width: 500px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            animation: slideUp 0.3s ease;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .modal-box-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 10px;
+        }
+        .modal-box-header h2 {
+            margin: 0; font-size: 1.3rem;
+            color: var(--theme-card-text);
+            font-family: var(--font-heading);
+        }
+        .modal-close {
+            font-size: 1.5rem; font-weight: bold;
+            color: var(--theme-card-muted);
+            cursor: pointer; transition: 0.2s;
+            background: none; border: none;
+        }
+        .modal-close:hover { color: var(--destructive); }
+        .form-group { margin-bottom: 15px; }
+        .form-group label {
+            display: block; margin-bottom: 8px;
+            font-size: 0.85rem; font-weight: 600;
+            color: var(--theme-card-text);
+        }
+        .form-group input, .form-group select {
+            width: 100%; padding: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 6px;
+            background: rgba(255,255,255,0.05);
+            color: var(--theme-card-text);
+            box-sizing: border-box;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none; border-color: var(--primary);
+        }
+        .btn-crear-curso-grande {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 28px;
+            background: linear-gradient(135deg, var(--neon-green), #059669);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-family: var(--font-heading);
+            font-weight: 700;
+            font-size: 1rem;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        }
+        .btn-crear-curso-grande:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.45);
+        }
+    </style>
+</head>
+<body class="cyber-body">
+
+    <!-- Efecto de red cibernética de fondo -->
+    <div class="cyber-grid"></div>
+
+    <div class="panel-layout">
+        
+        <!-- Sidebar Izquierda Blanca -->
+        <aside class="panel-sidebar">
+            <div class="sidebar-logo">
+                <span class="logo-shield">🛡️</span> EDUFORTRESS
+            </div>
+
+            <!-- Perfil del Administrador -->
+            <div class="sidebar-profile">
+                <div class="profile-avatar avatar-color-{{ profile.avatar_color }}" id="profileAvatar" style="font-size: 2rem;">
+                    AD
+                </div>
+                <div class="profile-name">
+                    {% if request.user.first_name %}
+                        {{ request.user.first_name }} {{ request.user.last_name }}
+                    {% else %}
+                        {{ request.user.username }}
+                    {% endif %}
+                </div>
+                <div class="profile-rank" style="background-color: var(--destructive); color: white;">Super Administrador</div>
+                
+                <!-- Selector de color de avatar -->
+                <button class="edit-profile-btn" onclick="toggleColorPicker()">Editar Color</button>
+                <div class="color-picker-container" id="colorPicker">
+                    <span class="color-dot pink" onclick="changeAvatarColor('pink')" title="Rosa"></span>
+                    <span class="color-dot purple" onclick="changeAvatarColor('purple')" title="Morado"></span>
+                    <span class="color-dot red" onclick="changeAvatarColor('red')" title="Rojo"></span>
+                    <span class="color-dot green" onclick="changeAvatarColor('green')" title="Verde"></span>
+                    <span class="color-dot blue" onclick="changeAvatarColor('blue')" title="Azul"></span>
+                    <span class="color-dot orange" onclick="changeAvatarColor('orange')" title="Naranja"></span>
+                    <span class="color-dot black" onclick="changeAvatarColor('black')" title="Negro"></span>
+                </div>
+            </div>
+
+            <!-- Menú Administrativo de la Sidebar -->
+            <div class="sidebar-section">
+                <h4 class="sidebar-section-title">Administración</h4>
+                <div class="sidebar-courses-list">
+                    <div class="courses-subgroup">
+                        <span class="subgroup-title">Monitoreo</span>
+                        <div class="sidebar-course-item completed">Control de Agentes</div>
+                        <div class="sidebar-course-item">Cursos Formativos</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Configuración -->
+            <div class="sidebar-section sidebar-footer">
+                <h4 class="sidebar-section-title">Configuración</h4>
+                <button class="sidebar-action-btn theme-toggle-btn" onclick="toggleTheme()">
+                    🌓 Cambiar Tema
+                </button>
+                <a href="{% url 'logout' %}" class="sidebar-action-btn logout-btn">
+                    🚪 Cerrar Sesión
+                </a>
+            </div>
+        </aside>
+
+        <!-- Contenedor del Lado Derecho (Main + Topbar) -->
+        <div class="panel-main">
+            <!-- Barra Superior Horizontal -->
+            <header class="panel-topbar">
+                <h1>PANEL DE ADMINISTRADOR</h1>
+            </header>
+
+            <!-- Contenido Principal -->
+            <main class="panel-content">
+                
+                <!-- Alertas de Django -->
+                {% if messages %}
+                    <div class="alert-container">
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }}">
+                                <span class="alert-icon">🛡️</span>
+                                <div class="alert-text">{{ message }}</div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <!-- Cabecera Informativa -->
+                <header class="reader-header" style="margin-bottom: 30px;">
+                    <div class="cyber-badge" style="background-color: var(--destructive); color: white; border-radius: 4px; padding: 4px 10px; display: inline-block;">CONSOLA CENTRAL DE MONITOREO</div>
+                    <h1 style="font-family: var(--font-heading); font-size: 2rem; color: white; margin-top: 10px;">Panel de Administración General</h1>
+                    <p style="color: var(--theme-card-muted); margin-top: 5px;">Monitorea el progreso de ciberseguridad y administra los cursos formativos de la corporación.</p>
+                </header>
+
+                <!-- Fila de Tarjetas de Estadísticas -->
+                <section class="stats-row" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 35px;">
+                    <div class="stat-box cyber-panel">
+                        <div class="stat-label">EMPLEADOS CAPACITADOS</div>
+                        <div class="stat-value text-neon-blue glow-text-blue">{{ total_estudiantes }}</div>
+                        <div class="stat-sub">Personal total registrado en la base</div>
+                    </div>
+
+                    <div class="stat-box cyber-panel">
+                        <div class="stat-label">CURSOS CONFIGURADOS</div>
+                        <div class="stat-value text-neon-green glow-text-green">{{ total_cursos }}</div>
+                        <div class="stat-sub">Módulos educativos interactivos</div>
+                    </div>
+
+                    <div class="stat-box cyber-panel">
+                        <div class="stat-label">EXP PROMEDIO PERSONAL</div>
+                        <div class="stat-value text-neon-orange glow-text-orange">{{ xp_promedio }} <span style="font-size: 1rem; color: var(--theme-card-muted);">XP</span></div>
+                        <div class="stat-sub">Nivel de cultura cibernética global</div>
+                    </div>
+                </section>
+
+
+
+                <!-- Listado de Cursos Activos con Botón de Crear -->
+                <section class="existing-courses">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                        <h2 class="section-title" style="margin-bottom: 0;"><span class="terminal-symbol">></span> MÓDULOS ACTIVOS EN LA PLATAFORMA</h2>
+                        <button class="btn-crear-curso-grande" onclick="document.getElementById('modalCrearCurso').classList.add('active')">
+                            ✚ CREAR NUEVO CURSO
+                        </button>
+                    </div>
+                    <div class="courses-timeline-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+                        {% for curso in cursos %}
+                            <div class="cyber-panel" style="padding: 20px;">
+                                <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;">
+                                    <span style="font-size: 2.2rem;">{{ curso.icon }}</span>
+                                    <div>
+                                        <h3 style="color: var(--theme-card-text); margin: 0; font-size: 1.1rem;">{{ curso.title }}</h3>
+                                        <p style="font-size: 0.8rem; color: var(--theme-card-muted); margin: 3px 0 0 0;">{{ curso.sessions.count }} Sesiones activas</p>
+                                    </div>
+                                </div>
+                                <p style="font-size: 0.88rem; color: var(--theme-card-muted); line-height: 1.4; margin-bottom: 15px;">{{ curso.description|truncatechars:80 }}</p>
+                                <a href="{% url 'admin_curso_detalle' curso.id %}" class="cyber-btn btn-neon-blue btn-small w-100 text-center text-decoration-none d-block" style="box-sizing: border-box;">
+                                    ⚙️ GESTIONAR CURSO
+                                </a>
+                            </div>
+                        {% empty %}
+                            <div class="cyber-panel" style="padding: 40px; text-align: center; grid-column: 1 / -1;">
+                                <p style="color: var(--theme-card-muted); margin-bottom: 15px;">No hay cursos creados aún. ¡Crea tu primer curso formativo!</p>
+                                <button class="btn-crear-curso-grande" onclick="document.getElementById('modalCrearCurso').classList.add('active')">
+                                    ✚ CREAR PRIMER CURSO
+                                </button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+
+            </main>
+        </div>
+
+    </div>
+
+    <!-- MODAL: Crear Nuevo Curso -->
+    <div id="modalCrearCurso" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-box-header">
+                <h2>✚ Crear Nuevo Curso</h2>
+                <button class="modal-close" onclick="document.getElementById('modalCrearCurso').classList.remove('active')">&times;</button>
+            </div>
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="crear_curso">
+
+                <div class="form-group">
+                    <label for="title"><span class="terminal-symbol">></span> Nombre del Curso</label>
+                    <input type="text" id="title" name="title" placeholder="Ej. Ingeniería Social Avanzada" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="description"><span class="terminal-symbol">></span> Descripción del Curso</label>
+                    <textarea id="description" name="description" placeholder="Añade una descripción para el curso..." rows="4" style="width: 100%; padding: 10px; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; background: rgba(255,255,255,0.05); color: var(--theme-card-text); box-sizing: border-box; resize: vertical;" required></textarea>
+                </div>
+
+                <button type="submit" class="cyber-btn btn-neon-green w-100 py-2" style="margin-top: 10px; font-weight: 700;">
+                    CREAR CURSO Y CONFIGURAR →
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts de interactividad -->
+    <script>
+        // Cambiar color de avatar del admin vía AJAX
+        function toggleColorPicker() {
+            const picker = document.getElementById('colorPicker');
+            picker.classList.toggle('active');
+        }
+
+        function changeAvatarColor(color) {
+            fetch("{% url 'editar_avatar_color' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: 'color=' + color
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    const avatar = document.getElementById('profileAvatar');
+                    avatar.className = 'profile-avatar avatar-color-' + color;
+                    document.getElementById('colorPicker').classList.remove('active');
+                } else {
+                    alert('Error al actualizar el color.');
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert('Error al conectar con el servidor.');
+            });
+        }
+
+        // Alternancia de Temas (Claro / Oscuro)
+        function toggleTheme() {
+            const body = document.body;
+            if (body.classList.contains('theme-light')) {
+                body.classList.remove('theme-light');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                body.classList.add('theme-light');
+                localStorage.setItem('theme', 'light');
+            }
+        }
+
+        // Cargar tema predeterminado
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'light') {
+                document.body.classList.add('theme-light');
+            }
+        });
+    </script>
+</body>
+</html>

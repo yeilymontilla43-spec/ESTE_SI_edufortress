@@ -1,0 +1,465 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduFortress | {{ session.title }}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        .carousel-container {
+            position: relative;
+            width: 100%;
+            height: calc(100vh - 120px);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+        .carousel-slide {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+            transform: translateX(100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            box-sizing: border-box;
+            pointer-events: none;
+        }
+        .carousel-slide.active {
+            opacity: 1;
+            transform: translateX(0);
+            pointer-events: auto;
+        }
+        .carousel-slide.prev {
+            transform: translateX(-100%);
+        }
+        
+        /* Video restrictions */
+        video {
+            max-width: 90%;
+            max-height: 60vh;
+            border: 2px solid var(--primary);
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(0, 71, 171, 0.3);
+        }
+        
+        /* Content boxes */
+        .content-box {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .nav-controls {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 800px;
+            margin-top: 20px;
+        }
+        
+        .progress-indicator {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .progress-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transition: 0.3s;
+        }
+        .progress-dot.active {
+            background: var(--primary);
+            box-shadow: 0 0 10px var(--primary);
+        }
+        .progress-dot.completed {
+            background: var(--neon-green);
+        }
+        
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .quiz-option {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            padding: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: left;
+        }
+        .quiz-option:hover {
+            border-color: var(--primary);
+            background: rgba(0, 71, 171, 0.1);
+        }
+    </style>
+</head>
+<body class="cyber-body">
+    <div class="cyber-grid"></div>
+
+    <div class="panel-layout">
+        <!-- Sidebar Simplificada -->
+        <aside class="panel-sidebar">
+            <div class="sidebar-logo">
+                <span class="logo-shield">🛡️</span> EDUFORTRESS
+            </div>
+
+            <div class="sidebar-profile">
+                <div class="profile-avatar avatar-color-{{ profile.avatar_color }}">
+                    {{ request.user.first_name|slice:":1"|upper }}{{ request.user.last_name|slice:":1"|upper }}
+                </div>
+                <div class="profile-name">{{ request.user.first_name }}</div>
+                
+                <div class="sidebar-coins" style="margin-top: 15px; text-align: center; font-size: 1.2rem; font-weight: bold; color: var(--neon-orange); text-shadow: 0 0 5px rgba(255,165,0,0.5);">
+                    <span id="sidebarCoinCount">{{ profile.coins }}</span> Monedas
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-courses-list">
+                    <a href="{% url 'student_dashboard' %}" class="sidebar-course-item completed" style="text-decoration:none; display:block; color: inherit;">
+                        ◀ SALIR AL PANEL
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <div class="panel-main">
+            <header class="panel-topbar">
+                <h1>{{ course.title }} > Sesión {{ session.order }}: {{ session.title }}</h1>
+            </header>
+
+            <main class="panel-content" style="display: flex; flex-direction: column; align-items: center;">
+                
+                <div class="carousel-container" id="carousel">
+                    {% for item in items %}
+                        <div class="carousel-slide {% if forloop.first %}active{% endif %}" data-index="{{ forloop.counter0 }}" data-item-id="{{ item.id }}" data-type="{{ item.item_type }}" data-completed="{% if item.id in completed_items_ids %}true{% else %}false{% endif %}">
+                            
+                            {% if item.item_type == 'video' %}
+                                <div class="content-box" style="max-width: 900px; padding: 20px;">
+                                    <h2 style="margin-bottom: 20px;"><span class="terminal-symbol">></span> {{ item.title }}</h2>
+                                    <!-- Controles ocultos o personalizados para no permitir saltar. playsinline previene pantalla completa nativa indeseada en iOS -->
+                                    <video id="video_{{ item.id }}" controls controlsList="nodownload noplaybackrate" disablePictureInPicture>
+                                        <source src="{{ item.media_url }}" type="video/mp4">
+                                        Tu navegador no soporta el formato de video.
+                                    </video>
+                                    <p style="color: var(--neon-orange); margin-top: 15px; font-size: 0.9rem;">
+                                        ⚠️ Debes ver el video completo para poder avanzar. No es posible adelantar.
+                                    </p>
+                                </div>
+                                
+                            {% elif item.item_type == 'presentation' or item.item_type == 'board_written' %}
+                                <div class="content-box">
+                                    <h2 style="margin-bottom: 20px;"><span class="terminal-symbol">></span> {{ item.title }}</h2>
+                                    {% if item.media_url %}
+                                        <img src="{{ item.media_url }}" style="max-width: 100%; border-radius: 8px; margin-bottom: 20px;">
+                                    {% endif %}
+                                    <div style="font-size: 1.1rem; line-height: 1.6; text-align: left; color: var(--theme-card-text);">
+                                        {{ item.content_text|linebreaks }}
+                                    </div>
+                                    <div style="margin-top: 30px;">
+                                        <button onclick="markAsCompleted({{ item.id }}, {{ forloop.counter0 }})" class="cyber-btn btn-neon-green" id="btn_complete_{{ item.id }}" {% if item.id in completed_items_ids %}style="display:none;"{% endif %}>
+                                            ENTENDIDO / COMPLETAR LECTURA
+                                        </button>
+                                        <span id="msg_complete_{{ item.id }}" style="color: var(--neon-green); font-weight: bold; {% if item.id not in completed_items_ids %}display:none;{% endif %}">
+                                            ✅ Lectura Completada
+                                        </span>
+                                    </div>
+                                </div>
+                                
+                            {% elif item.item_type == 'image' %}
+                                <div class="content-box">
+                                    <h2 style="margin-bottom: 20px;"><span class="terminal-symbol">></span> {{ item.title }}</h2>
+                                    <img src="{{ item.media_url }}" style="max-width: 100%; border-radius: 8px; border: 1px solid var(--border);">
+                                    <div style="margin-top: 30px;">
+                                        <button onclick="markAsCompleted({{ item.id }}, {{ forloop.counter0 }})" class="cyber-btn btn-neon-green" id="btn_complete_{{ item.id }}" {% if item.id in completed_items_ids %}style="display:none;"{% endif %}>
+                                            CONTINUAR
+                                        </button>
+                                        <span id="msg_complete_{{ item.id }}" style="color: var(--neon-green); font-weight: bold; {% if item.id not in completed_items_ids %}display:none;{% endif %}">
+                                            ✅ Visto
+                                        </span>
+                                    </div>
+                                </div>
+                                
+                            {% elif item.item_type == 'quiz' %}
+                                <div class="content-box text-left">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                                        <h2 style="margin: 0;"><span class="terminal-symbol">></span> PRUEBA INTERACTIVA</h2>
+                                        <span style="color: var(--neon-orange); font-weight: bold;">🪙 +{{ item.reward_coins }} Monedas</span>
+                                    </div>
+                                    
+                                    <p style="font-size: 1.2rem; color: white;">{{ item.title }}</p>
+                                    
+                                    <div id="quiz_container_{{ item.id }}">
+                                        {% if item.question_type == 'choice' %}
+                                            <div class="quiz-options">
+                                                <div class="quiz-option" onclick="submitQuiz({{ item.id }}, 'A', {{ forloop.counter0 }})">A) {{ item.option_a }}</div>
+                                                <div class="quiz-option" onclick="submitQuiz({{ item.id }}, 'B', {{ forloop.counter0 }})">B) {{ item.option_b }}</div>
+                                                <div class="quiz-option" onclick="submitQuiz({{ item.id }}, 'C', {{ forloop.counter0 }})">C) {{ item.option_c }}</div>
+                                                <div class="quiz-option" onclick="submitQuiz({{ item.id }}, 'D', {{ forloop.counter0 }})">D) {{ item.option_d }}</div>
+                                            </div>
+                                        {% else %}
+                                            <div style="margin-top: 20px;">
+                                                <input type="text" id="quiz_text_{{ item.id }}" placeholder="Escribe tu respuesta..." style="width: 100%; padding: 15px; border-radius: 6px; border: 1px solid var(--border); background: var(--input-bg); color: white;">
+                                                <button onclick="submitQuizText({{ item.id }}, {{ forloop.counter0 }})" class="cyber-btn btn-neon-blue w-100" style="margin-top: 10px;">ENVIAR RESPUESTA</button>
+                                            </div>
+                                        {% endif %}
+                                        
+                                        <!-- Pistas -->
+                                        <div style="margin-top: 25px; border-top: 1px solid var(--border); padding-top: 15px; text-align: center;">
+                                            <div id="hint_text_{{ item.id }}" style="display: {% if item.id in unlocked_hints_ids %}block{% else %}none{% endif %}; color: var(--neon-blue); font-style: italic; margin-bottom: 10px;">
+                                                💡 Pista: {{ item.hint_text }}
+                                            </div>
+                                            <button onclick="buyHint({{ item.id }})" id="btn_hint_{{ item.id }}" class="cyber-btn btn-neon-orange btn-small" style="display: {% if item.id in unlocked_hints_ids %}none{% else %}inline-block{% endif %};">
+                                                DESBLOQUEAR PISTA (🪙 {{ item.hint_cost }})
+                                            </button>
+                                        </div>
+                                    </div>
+                                    
+                                    <div id="msg_complete_{{ item.id }}" style="margin-top: 20px; text-align: center; color: var(--neon-green); font-weight: bold; font-size: 1.2rem; display: {% if item.id in completed_items_ids %}block{% else %}none{% endif %};">
+                                        ✅ ¡Prueba Superada!
+                                    </div>
+                                </div>
+                            {% endif %}
+                            
+                        </div>
+                    {% endfor %}
+                </div>
+                
+                <!-- Navegación -->
+                <div class="nav-controls">
+                    <button id="btnPrev" class="cyber-btn btn-neon-gray" onclick="prevSlide()" disabled>◀ ANTERIOR</button>
+                    
+                    <div class="progress-indicator" id="progressDots">
+                        {% for item in items %}
+                            <div class="progress-dot {% if forloop.first %}active{% endif %} {% if item.id in completed_items_ids %}completed{% endif %}" id="dot_{{ forloop.counter0 }}"></div>
+                        {% endfor %}
+                    </div>
+                    
+                    <button id="btnNext" class="cyber-btn btn-neon-blue" onclick="nextSlide()">SIGUIENTE ▶</button>
+                </div>
+                
+                <div style="margin-top: 20px;">
+                    <a href="{% url 'student_dashboard' %}" id="btnFinish" class="cyber-btn btn-neon-green" style="display: none;">
+                        🏁 FINALIZAR Y VOLVER AL PANEL
+                    </a>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.carousel-slide');
+        const dots = document.querySelectorAll('.progress-dot');
+        const totalSlides = slides.length;
+        
+        // Video Anti-Skip Logic
+        const videos = document.querySelectorAll('video');
+        videos.forEach(video => {
+            let supposedCurrentTime = 0;
+            
+            video.addEventListener('timeupdate', function() {
+                if (!video.seeking) {
+                    supposedCurrentTime = video.currentTime;
+                }
+            });
+            
+            video.addEventListener('seeking', function() {
+                // Prevent seeking forward
+                let delta = video.currentTime - supposedCurrentTime;
+                if (Math.abs(delta) > 0.01 && delta > 0) {
+                    video.currentTime = supposedCurrentTime;
+                }
+            });
+            
+            video.addEventListener('ended', function() {
+                let slide = video.closest('.carousel-slide');
+                let itemId = slide.getAttribute('data-item-id');
+                let index = parseInt(slide.getAttribute('data-index'));
+                markAsCompleted(itemId, index);
+            });
+        });
+
+        function updateNavButtons() {
+            document.getElementById('btnPrev').disabled = (currentSlide === 0);
+            
+            let currentEl = slides[currentSlide];
+            let isCompleted = currentEl.getAttribute('data-completed') === 'true';
+            
+            // Siguiente botón solo habilitado si la diapositiva actual está completada
+            document.getElementById('btnNext').disabled = !isCompleted;
+            
+            if (currentSlide === totalSlides - 1 && isCompleted) {
+                document.getElementById('btnNext').style.display = 'none';
+                document.getElementById('btnFinish').style.display = 'inline-block';
+            } else {
+                document.getElementById('btnNext').style.display = 'inline-block';
+                document.getElementById('btnFinish').style.display = 'none';
+            }
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides - 1) {
+                let currentEl = slides[currentSlide];
+                if (currentEl.getAttribute('data-completed') !== 'true') return;
+                
+                slides[currentSlide].classList.remove('active');
+                slides[currentSlide].classList.add('prev'); // Mueve a la izquierda
+                dots[currentSlide].classList.remove('active');
+                
+                currentSlide++;
+                
+                slides[currentSlide].classList.remove('prev'); // Asegura que no venga de la izquierda
+                slides[currentSlide].classList.add('active');
+                dots[currentSlide].classList.add('active');
+                
+                // Si la nueva es video, intentar auto-play o reiniciar estado
+                updateNavButtons();
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                slides[currentSlide].classList.remove('active');
+                dots[currentSlide].classList.remove('active');
+                
+                currentSlide--;
+                
+                slides[currentSlide].classList.remove('prev');
+                slides[currentSlide].classList.add('active');
+                dots[currentSlide].classList.add('active');
+                
+                updateNavButtons();
+            }
+        }
+
+        // Llamada AJAX para marcar como completado
+        function markAsCompleted(itemId, index) {
+            fetch("{% url 'registrar_progreso_item' %}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": "{{ csrf_token }}"
+                },
+                body: JSON.stringify({item_id: itemId})
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    slides[index].setAttribute('data-completed', 'true');
+                    dots[index].classList.add('completed');
+                    
+                    let btnComplete = document.getElementById('btn_complete_' + itemId);
+                    if(btnComplete) btnComplete.style.display = 'none';
+                    
+                    let msgComplete = document.getElementById('msg_complete_' + itemId);
+                    if(msgComplete) msgComplete.style.display = 'inline-block';
+                    
+                    updateNavButtons();
+                    
+                    // Auto-avanzar si no es el final
+                    if(index < totalSlides - 1) {
+                        setTimeout(() => nextSlide(), 1000);
+                    }
+                }
+            });
+        }
+        
+        // Logica para Quizzes
+        function submitQuiz(itemId, answer, index) {
+            processQuizAnswer(itemId, answer, index);
+        }
+        
+        function submitQuizText(itemId, index) {
+            let val = document.getElementById('quiz_text_' + itemId).value;
+            if(!val) return alert("Escribe una respuesta.");
+            processQuizAnswer(itemId, val, index);
+        }
+        
+        function processQuizAnswer(itemId, answer, index) {
+            fetch(`/session/item/${itemId}/quiz/`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": "{{ csrf_token }}"
+                },
+                body: JSON.stringify({action: 'submit_answer', answer: answer})
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    // Update coins in UI
+                    document.getElementById('sidebarCoinCount').innerText = data.coins;
+                    // Hide options/input
+                    document.getElementById('quiz_container_' + itemId).style.display = 'none';
+                    // Show success
+                    let msgComplete = document.getElementById('msg_complete_' + itemId);
+                    msgComplete.innerText = data.message;
+                    msgComplete.style.display = 'block';
+                    
+                    // Marcar en local
+                    slides[index].setAttribute('data-completed', 'true');
+                    dots[index].classList.add('completed');
+                    updateNavButtons();
+                    
+                    setTimeout(() => nextSlide(), 2000);
+                } else {
+                    alert(data.message);
+                }
+            });
+        }
+        
+        function buyHint(itemId) {
+            if(!confirm("¿Estás seguro de gastar monedas para desbloquear la pista?")) return;
+            
+            fetch(`/session/item/${itemId}/quiz/`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": "{{ csrf_token }}"
+                },
+                body: JSON.stringify({action: 'buy_hint'})
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('sidebarCoinCount').innerText = data.coins;
+                    document.getElementById('btn_hint_' + itemId).style.display = 'none';
+                    let hintEl = document.getElementById('hint_text_' + itemId);
+                    hintEl.innerText = "💡 Pista: " + data.hint_text;
+                    hintEl.style.display = 'block';
+                } else {
+                    alert(data.message);
+                }
+            });
+        }
+
+        // Initialize
+        updateNavButtons();
+    </script>
+</body>
+</html>
