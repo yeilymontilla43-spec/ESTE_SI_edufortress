@@ -1418,19 +1418,65 @@ body.theme-light {
 
 /* Sidebar Izquierda Blanca */
 .panel-sidebar {
-    width: 290px;
+    width: 90px;
     background-color: #ffffff !important;
     border-right: 1px solid rgba(0, 71, 171, 0.08);
     display: flex;
     flex-direction: column;
-    padding: 30px 24px;
+    padding: 30px 15px;
     position: fixed;
     height: 100vh;
     left: 0;
     top: 0;
-    z-index: 100;
+    z-index: 1000;
     box-shadow: 4px 0 25px rgba(0, 31, 84, 0.04);
     overflow-y: auto;
+    overflow-x: hidden;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    white-space: nowrap;
+}
+
+.panel-sidebar:hover {
+    width: 290px;
+    padding: 30px 24px;
+}
+
+/* Responsive sidebar elements */
+.panel-sidebar:not(:hover) .logo-text,
+.panel-sidebar:not(:hover) .profile-name,
+.panel-sidebar:not(:hover) .profile-rank,
+.panel-sidebar:not(:hover) .edit-profile-btn,
+.panel-sidebar:not(:hover) .sidebar-section-title,
+.panel-sidebar:not(:hover) .subgroup-title,
+.panel-sidebar:not(:hover) .btn-text {
+    display: none;
+    opacity: 0;
+}
+
+.panel-sidebar:not(:hover) .sidebar-logo {
+    justify-content: center;
+    border-bottom: none;
+    margin-bottom: 20px;
+    padding-bottom: 0;
+}
+
+.panel-sidebar:not(:hover) .sidebar-course-item {
+    opacity: 0;
+    height: 0;
+    padding: 0;
+    margin: 0;
+    border: none;
+}
+
+.panel-sidebar:not(:hover) .sidebar-action-btn {
+    justify-content: center;
+}
+
+.panel-sidebar:not(:hover) .profile-avatar {
+    width: 50px;
+    height: 50px;
+    font-size: 1.2rem;
+    border-width: 2px;
 }
 
 .panel-sidebar::-webkit-scrollbar {
@@ -1751,13 +1797,14 @@ body.theme-light {
 /* Contenido Principal (Derecha) */
 .panel-main {
     flex: 1;
-    margin-left: 290px;
+    margin-left: 90px;
     display: flex;
     flex-direction: column;
     min-height: 100vh;
     background: var(--theme-bg-gradient);
-    transition: background 0.3s ease;
+    transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
     position: relative;
+    width: calc(100% - 90px);
 }
 
 /* Topbar Horizontal */

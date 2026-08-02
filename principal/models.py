@@ -1,3 +1,4 @@
+import uuid
 from django.db import models
 from django.contrib.auth.models import User
 from django.db.models.signals import post_save
@@ -15,6 +16,12 @@ class Profile(models.Model):
     chapters_read_count = models.IntegerField(default=0)  # Mantenido para registrar número de elementos vistos
     avatar_color = models.CharField(max_length=20, default='blue')
     coins = models.IntegerField(default=0)  # Economía de monedas del usuario
+    auth_key = models.CharField(max_length=64, unique=True, null=True, blank=True)
+
+    def save(self, *args, **kwargs):
+        if not self.auth_key:
+            self.auth_key = uuid.uuid4().hex
+        super().save(*args, **kwargs)
 
     @property
     def rank_title(self):
