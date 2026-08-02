@@ -48,6 +48,15 @@
                 <div class="sidebar-coins" style="margin-top: 15px; text-align: center; font-size: 1.2rem; font-weight: bold; color: var(--neon-orange); text-shadow: 0 0 5px rgba(255,165,0,0.5);">
                     🪙 {{ profile.coins }} Monedas
                 </div>
+                
+                <!-- Auth Key -->
+                <div class="auth-key-container" style="margin-top: 15px; text-align: center;">
+                    <div style="font-size: 0.8rem; color: #888; margin-bottom: 5px;">Auth Key (ID Único)</div>
+                    <div style="display: flex; gap: 5px; justify-content: center; align-items: center;">
+                        <input type="password" id="authKeyInput" value="{{ profile.auth_key }}" readonly style="width: 120px; font-size: 0.8rem; background: #f8f9fa; color: #333; border: 1px solid rgba(0,71,171,0.2); padding: 5px; border-radius: 4px; text-align: center;">
+                        <button onclick="copyAuthKey()" class="cyber-btn btn-neon-blue" style="padding: 5px 10px; font-size: 0.8rem; min-width: 40px;" title="Copiar">📋</button>
+                    </div>
+                </div>
             </div>
 
             <!-- Rango y Premios -->
@@ -428,6 +437,22 @@
         }
         function cerrarDiploma() {
             document.getElementById('diplomaModal').style.display = 'none';
+        }
+
+        // Copiar Auth Key
+        function copyAuthKey() {
+            var input = document.getElementById('authKeyInput');
+            var isPassword = (input.type === "password");
+            if (isPassword) {
+                input.type = "text";
+            }
+            input.select();
+            input.setSelectionRange(0, 99999); // Para móviles
+            document.execCommand("copy");
+            if (isPassword) {
+                input.type = "password";
+            }
+            alert("Auth Key copiada al portapapeles: " + input.value);
         }
     </script>
 </body>

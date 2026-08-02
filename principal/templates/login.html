@@ -70,24 +70,24 @@
                         <div class="form-col">
                             <div class="form-group">
                                 <label for="username"><span class="terminal-symbol">></span> Código de Usuario</label>
-                                <input type="text" id="username" name="username" placeholder="Nombre de usuario" required autocomplete="off">
+                                <input type="text" id="username" name="username" placeholder="Nombre de usuario" required autocomplete="username">
                             </div>
 
                             <div class="form-group">
                                 <label for="email"><span class="terminal-symbol">></span> Enlace Seguro (Email)</label>
-                                <input type="email" id="email" name="email" placeholder="correo@empresa.com" required autocomplete="off">
+                                <input type="email" id="email" name="email" placeholder="correo@empresa.com" required autocomplete="email">
                             </div>
 
                             <div class="form-group">
                                 <label for="password"><span class="terminal-symbol">></span> Contraseña</label>
-                                <input type="password" id="password" name="password" placeholder="••••••••" required
+                                <input type="password" id="password" name="password" placeholder="••••••••" required autocomplete="new-password"
                                        pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{6,}" 
                                        title="Debe incluir al menos una letra mayúscula, una minúscula y un número.">
                             </div>
 
                             <div class="form-group">
                                 <label for="confirm_password"><span class="terminal-symbol">></span> Confirmar Contraseña</label>
-                                <input type="password" id="confirm_password" name="confirm_password" placeholder="••••••••" required>
+                                <input type="password" id="confirm_password" name="confirm_password" placeholder="••••••••" required autocomplete="new-password">
                             </div>
                         </div>
 
@@ -118,12 +118,12 @@
 
                     <div class="form-group">
                         <label for="username"><span class="terminal-symbol">></span> Usuario / Agente</label>
-                        <input type="text" id="username" name="username" placeholder="Ingresa tu usuario" required autocomplete="off">
+                        <input type="text" id="username" name="username" placeholder="Ingresa tu usuario" required autocomplete="username">
                     </div>
 
                     <div class="form-group">
                         <label for="password"><span class="terminal-symbol">></span> Llave de Seguridad (Contraseña)</label>
-                        <input type="password" id="password" name="password" placeholder="••••••••" required>
+                        <input type="password" id="password" name="password" placeholder="••••••••" required autocomplete="current-password">
                     </div>
 
                     <div class="form-actions" style="margin-top: 30px; display: flex; gap: 15px;">
